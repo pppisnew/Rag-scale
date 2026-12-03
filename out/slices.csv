@@ -1,0 +1,13 @@
+slice,strategy,chunk_budget,ndcg@10,n
+category:other,S0,512,0.675121,10
+category:other,S1,512,0.789279,10
+category:other,S2,512,0.717501,10
+category:other,S3,512,0.955065,10
+lang:other,S0,512,0.675121,10
+lang:other,S1,512,0.789279,10
+lang:other,S2,512,0.717501,10
+lang:other,S3,512,0.955065,10
+style:other,S0,512,0.675121,10
+style:other,S1,512,0.789279,10
+style:other,S2,512,0.717501,10
+style:other,S3,512,0.955065,10

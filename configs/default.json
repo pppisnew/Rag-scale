@@ -1,0 +1,63 @@
+{
+  "seed": 42,
+  "corpus": {
+    "path": "data/corpus.json",
+    "max_docs": 60,
+    "max_chars": 400000
+  },
+  "chunk": {
+    "budgets": [256, 512, 1024],
+    "overlap_ratio": 0.125,
+    "min_tokens": 20
+  },
+  "queries": {
+    "manual": "data/queries_manual.jsonl",
+    "synthetic": "data/queries_synthetic.jsonl"
+  },
+  "strategies": {
+    "enabled": ["S0", "S1", "S2", "S3"],
+    "k": [5, 10],
+    "recall_k": 100,
+    "rrf_k": 60,
+    "rerank_pool": 20
+  },
+  "models": {
+    "embed": "BAAI/bge-m3",
+    "rerank": "BAAI/bge-reranker-v2-m3",
+    "generate": "deepseek-chat",
+    "batch_size": 32,
+    "timeout_s": 30
+  },
+  "retry": {
+    "max_attempts": 3,
+    "backoff_s": [1, 2, 4],
+    "retry_on": [429, 503, 504]
+  },
+  "experiments": {
+    "e1": {
+      "queries": "manual",
+      "budgets": [256, 512, 1024]
+    },
+    "e2": {
+      "queries": "manual",
+      "budget": 512,
+      "pools": [10, 20, 50, 100]
+    },
+    "e4": {
+      "slice_by": ["category", "lang", "style"]
+    },
+    "e5": {
+      "queries": "synthetic",
+      "budget": 512
+    }
+  },
+  "bootstrap": {
+    "n_resamples": 2000,
+    "alpha": 0.05,
+    "equivalence_threshold": 0.03
+  },
+  "cache": {
+    "dir": "~/.cache/retrieval-bench",
+    "enabled": true
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "formula": "fffd_ratio = total_fffd_count / total_after_chars",
+  "total_docs": 5,
+  "total_before_chars": 122372,
+  "total_after_chars": 109397,
+  "total_reduction_pct": 10.6,
+  "total_fffd_count": 0,
+  "fffd_ratio": 0.0,
+  "docs": [
+    {
+      "doc_id": "dataset-configuration",
+      "before_chars": 37914,
+      "after_chars": 34203,
+      "reduction_pct": 9.79,
+      "fffd_count": 0,
+      "direct_link_count": 0
+    },
+    {
+      "doc_id": "faq",
+      "before_chars": 55687,
+      "after_chars": 46565,
+      "reduction_pct": 16.38,
+      "fffd_count": 0,
+      "direct_link_count": 0
+    },
+    {
+      "doc_id": "body",
+      "before_chars": 9244,
+      "after_chars": 9117,
+      "reduction_pct": 1.37,
+      "fffd_count": 0,
+      "direct_link_count": 0
+    },
+    {
+      "doc_id": "dependencies",
+      "before_chars": 8470,
+      "after_chars": 8455,
+      "reduction_pct": 0.18,
+      "fffd_count": 0,
+      "direct_link_count": 0
+    },
+    {
+      "doc_id": "handling-errors",
+      "before_chars": 11057,
+      "after_chars": 11057,
+      "reduction_pct": 0.0,
+      "fffd_count": 0,
+      "direct_link_count": 0
+    }
+  ]
+}

@@ -1,0 +1,891 @@
+[
+  {
+    "chunk_id": "dataset-configuration#0000",
+    "doc_id": "dataset-configuration",
+    "title_path": "Basic Information",
+    "n_tokens": 319,
+    "text": "## Basic Information\nThe configuration page is used to maintain the core configuration of a dataset.\nBasic information includes **Name**, **Language**, **Avatar**, **Description**, **Permissions**, **Embedding model**, **PageRank**.\n*   **Name**: The dataset name.\nIt can still be modified after creation and is used in list cards and the detail page title.\n*   **Language**: The primary language of the dataset.\nThe language setting affects language assumptions during parsing and model processing.\n*   **Avatar**: The dataset avatar.\nImage uploads are supported, and the maximum image size is 4 MB.\n*   **Description**: The dataset description, used to describe the material scope, business purpose, or maintenance notes.\n*   **Permissions**: Choose **Only me** for personal access or **Team** to share the dataset with workspace members.\n*   **Embedding model**: The model used to vectorize chunks.\nBefore the dataset contains chunks, you can change the model directly.\nOnce chunks exist, selecting a different model on the configuration page triggers a compatibility check against sampled existing vectors.\nThe vector dimensions must match, and the average cosine similarity must be at least 0.9.\nIf the check fails, the previous selection is restored.\nSaving a model change does not automatically re-embed existing chunks.\n*   **PageRank**: Sets the dataset's PageRank score.\nDuring retrieval, this score is added to the hybrid similarity score of matched chunks in the dataset, increasing their ranking weight.\nThis is suitable when content from a specific dataset needs higher priority during retrieval across multiple datasets."
+  },
+  {
+    "chunk_id": "dataset-configuration#0001",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method",
+    "n_tokens": 44,
+    "text": "## Parsing Method\nThe parsing method determines how uploaded documents are processed into chunks.\nIn **Parsing mode**, select a built-in template or expand a custom ingestion pipeline and select one of its published versions from the same dropdown."
+  },
+  {
+    "chunk_id": "dataset-configuration#0002",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing",
+    "n_tokens": 616,
+    "text": "### Built-in Parsing\n**Built-in** means using RAGFlow's built-in document parsing capabilities.\nUsers can choose a suitable parsing method based on the document type.\nThe system then reads document content, splits it into chunks, and generates the structure required for retrieval according to the selected method.\nThe following built-in parsing methods are available:\n*   **General**: A general-purpose parsing method suitable for most conventional documents.\nIt identifies document content and creates chunks according to the configured chunking rules.\n*   **Q&A**: Designed for data organized as question-answer pairs.\nEach Q&A pair is treated as an individual chunk.\n*   **Manual**: Designed for PDFs with a clear hierarchical section structure, such as product manuals and operation guides.\nDocuments are chunked based on their section structure.\n*   **Table**: Designed for structured tabular data such as XLSX and CSV/TXT files.\nEach row is typically treated as an individual chunk.\n*   **Paper**: Designed for PDF papers, research reports, and other academic documents.\nDocuments are chunked based on structural elements such as abstracts, sections, and subsections.\n*   **Book**: Designed for DOCX, PDF, and TXT books or other long documents with a chapter-based structure.\n*   **Laws**: Designed for legal documents in DOCX, PDF, and TXT formats.\nChunk boundaries are identified based on the structural characteristics of legal documents.\n*   **Presentation**: Designed for presentations in PDF and PPTX formats.\nEach page or slide is typically treated as an individual chunk.\n*   **Picture**: Processes image and video materials into searchable text using OCR and visual descriptions.\nConfigure the relevant OCR or vision model for the content you want to process.\n*   **One**: Treats the entire document as a single chunk.\nThis method is suitable for relatively short documents when the complete context needs to be preserved.\n*   **Audio**: An audio parsing method for audio files such as WAV, MP3, AAC, FLAC, and OGG.\nIt uses an ASR model to transcribe audio into text and then generates chunks from the transcription.\n*   **Email**: An email parsing method for email files such as EML and MSG.\nIt extracts content including the sender, recipients, subject, body, and attachments, and generates chunks from the extracted content.\n> **Tip:** On the built-in parsing configuration page, click **View built-in parser details** on the right to view the supported file formats, detailed chunking rules, and examples for each parsing method.\nSelection suggestion: choose the parsing method based on the form of the material itself.\nUse **General** first for regular documents; use **Table** first for tabular materials; choose the corresponding method for Q&A collections, manuals, papers, images, audio, and emails to reduce later chunk adjustment costs.\nUpload a Docling JSON export (`.json`) and use the **General** parsing method to index its body text and headings in reading order.\nRAGFlow retains page numbers and valid bounding boxes from the export."
+  },
+  {
+    "chunk_id": "dataset-configuration#0003",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration",
+    "n_tokens": 61,
+    "text": "### Built-in Parsing Configuration\nAfter selecting a built-in template parsing method, you can further configure document parsing, chunking, and content enhancement.\nAppropriate settings can improve the accuracy and recall of subsequent retrieval.\nDifferent built-in methods display different configuration options.\nRefer to the options shown in your current interface."
+  },
+  {
+    "chunk_id": "dataset-configuration#0004",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration > Parser Configuration",
+    "n_tokens": 49,
+    "text": "#### Parser Configuration\nParser configuration determines how different types of content are processed.\nYou can configure parsing parameters for each format according to the document structure, layout complexity, and extraction requirements.\nThis helps improve content extraction and the accuracy of subsequent chunk generation."
+  },
+  {
+    "chunk_id": "dataset-configuration#0005",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration > Parser Configuration > Vision Enhancement",
+    "n_tokens": 66,
+    "text": "##### Vision Enhancement\n*   **Enable vision enhancement**: Uses a vision model to describe image and table blocks.\nThis shared setting applies across document formats.\n*   **Model**: Select an available vision model after enabling enhancement.\n*   **System prompt**: Set instructions for the generated descriptions.\nVision enhancement adds model calls and token usage."
+  },
+  {
+    "chunk_id": "dataset-configuration#0006",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration > Parser Configuration > PDF Parsing",
+    "n_tokens": 562,
+    "text": "##### PDF Parsing\nConfigure how PDF documents are parsed.\nYou can select a parsing method based on the PDF layout and set options such as page ranges and vision models.\n*   **Multi-column layout recognition:** Recognizes PDFs with complex layouts, such as two-column or multi-column pages.\nWhen enabled, the parser identifies text regions and extracts content in a suitable reading order.\nThis is useful for papers, journals, reports, and other multi-column documents.\n*   **Remove original table of contents:** Removes the PDF's existing table of contents during parsing so that its text does not enter subsequent chunks or search results as body content.\n*   **Remove headers and footers:** Identifies and removes repeated page headers and footers to reduce irrelevant content in the Dataset.\n*   **Parsing method:** Selects a parser for PDF or table content.\nParsing methods differ in text recognition, layout analysis, table recognition, and handling of complex documents.\nBuilt-in methods include:\n*   **DeepDOC:** RAGFlow's default document parser.\nIt performs OCR, table structure recognition, and document layout analysis.\nIt is suitable for PDFs containing complex layouts, images, scanned content, or tables.\n*   **Naive:** Suitable for PDFs that primarily contain plain text.\nIt reduces OCR, table recognition, and complex layout analysis, making it faster for simple text-based PDFs.\n*   **Docling:** An open-source document parsing tool that can parse PDFs and other documents and extract structured content.\n*   **Mistral OCR:** Add a Mistral OCR model under **Model providers**, then select it as the PDF parsing method.\nIt uses Mistral's OCR endpoint and supports PDF page ranges.\n*   **OpenDataLoader:** Extracts text, layout, and structured information from documents.\nIt can serve as an alternative to other built-in parsing methods.\n*   **TCADP Parser:** An open-source parser from Tencent that can parse PDF content.\n*   **MonkeyOCRv2:** A vision-based parsing method that combines OCR and visual understanding to process scanned documents, complex layouts, and mixed text and images.\nIn addition to these built-in methods, you can select an external model service already configured in the system.\nFor example, a vision-language model (VLM) or another model with document understanding capabilities connected through a model provider can be used to parse PDFs or tables.\nExternal models are often better suited to complex layouts, scanned documents, images, borderless tables, and mixed text and images.\nHowever, they incur additional model calls and token usage.\nThe available models depend on the configured model providers and their capabilities.\n*   **Page range:** Specifies which PDF pages to parse.\nYou can set a start and end page and add multiple page ranges to avoid processing unnecessary content."
+  },
+  {
+    "chunk_id": "dataset-configuration#0007",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration > Parser Configuration > Table Parsing",
+    "n_tokens": 44,
+    "text": "##### Table Parsing\nSelect **DeepDOC** or **TCADP Parser** from the **Parser** list to extract table content and structure.\nVision models are configured through the shared **Enable vision enhancement** setting above."
+  },
+  {
+    "chunk_id": "dataset-configuration#0008",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration > Parser Configuration > Image Parsing",
+    "n_tokens": 93,
+    "text": "##### Image Parsing\n*   **OCR**: Extracts text from images and is enabled by default.\n*   **OCR model**: Select **DeepDoc** for local OCR or an available **PaddleOCR** model.\n*   **Enable vision enhancement**: Adds visual descriptions using the shared model and prompt settings above.\nIt can run together with OCR.\nKeep OCR or vision enhancement enabled so images can produce searchable text.\nTo turn OCR off, first enable vision enhancement."
+  },
+  {
+    "chunk_id": "dataset-configuration#0009",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration > Parser Configuration > HTML Parsing",
+    "n_tokens": 99,
+    "text": "##### Markdown Parsing\nParse Markdown documents while preserving their text and basic structure for subsequent chunking.\n##### HTML Parsing\nParse HTML documents to extract useful text and structured content while filtering page elements that need not be included in Dataset retrieval.\n*   **Remove headers and footers:** Attempts to remove repeated headers and footers, reducing the effect of navigation and copyright information on chunking and retrieval.\nFor HTML files saved or exported from websites, keep headers and footers if they contain information you need."
+  },
+  {
+    "chunk_id": "dataset-configuration#0010",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration > Parser Configuration > DOC Parsing",
+    "n_tokens": 74,
+    "text": "##### DOC Parsing\nParse Word documents in `.doc` format.\nUse **Remove headers and footers** to exclude repeated content.\nVisual descriptions use the shared **Enable vision enhancement** setting above.\n*   **Remove headers and footers:** Attempts to remove repeated headers and footers so that page numbers, document titles, and copyright information do not repeatedly appear in chunks."
+  },
+  {
+    "chunk_id": "dataset-configuration#0011",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration > Parser Configuration > DOCX Parsing",
+    "n_tokens": 67,
+    "text": "##### DOCX Parsing\nParse Word documents in `.docx` format.\nUse **Remove headers and footers** to exclude repeated content.\nVisual descriptions use the shared **Enable vision enhancement** setting above.\n*   **Remove headers and footers:** Removes repeated headers and footers to reduce irrelevant information in subsequent chunks and search results."
+  },
+  {
+    "chunk_id": "dataset-configuration#0012",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration > Parser Configuration > PPTX Parsing",
+    "n_tokens": 234,
+    "text": "##### PPTX Parsing\nConfigure how PPTX files are parsed.\nText, tables, images, and other slide content are extracted and converted into text for subsequent chunking and retrieval.\n*   **Parsing method:** Selects how PPTX files are processed.\n*   **DeepDOC:** RAGFlow's built-in document parser.\nIt extracts text, tables, and layout content from slides and is suitable for most standard PPTX files.\n*   **TCADP Parser:** An open-source parser from Tencent that can extract text and structured content from PPTX files.\n*   **External model:** Uses a configured model with document or visual understanding capabilities.\nExternal models are grouped by model provider in the drop-down list.\nAvailability depends on the configured providers and model capabilities.\nFor PPTX files mainly containing text and standard tables, consider starting with DeepDOC or TCADP Parser.\nFor complex layouts, mixed text and images, many images, or content requiring visual interpretation, choose a capable external model.\nExternal models may incur additional model calls and token usage.\nParsing quality depends on slide layout, image quality, content complexity, and the selected method."
+  },
+  {
+    "chunk_id": "dataset-configuration#0013",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration > Parser Configuration > Audio Parsing",
+    "n_tokens": 117,
+    "text": "##### Audio Parsing\nConfigure how audio files are parsed.\nAn external model transcribes speech into text for subsequent chunking and retrieval.\nSelect a configured external model with automatic speech recognition (ASR) capabilities.\nAudio parsing supports only external models already configured in the system.\nAvailable models depend on the configured providers and their capabilities.\nModels may differ in language support, accent recognition, handling of multiple speakers or background noise, and long-audio transcription.\nExternal models may incur additional calls and token usage.\nTranscription quality depends on recording clarity, background noise, speaking speed, language, and accent."
+  },
+  {
+    "chunk_id": "dataset-configuration#0014",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration > Chunker Configuration > General Chunker",
+    "n_tokens": 574,
+    "text": "#### Chunker Configuration\n##### General Chunker\nConfigure general chunking of parsed content.\nThe system splits content into chunks based on the target chunk size, overlap ratio, and delimiters.\nIt can also add context to tables and images or use parent-child chunks to improve retrieval precision.\n*   **Recommended chunk size:** Sets the target size of each chunk in tokens.\nThe default is **512**.\nThe system attempts to combine adjacent content to reach this size, but the value is a target rather than a strict limit.\nAn indivisible content segment that already exceeds the target may remain as one chunk.\n*   **Overlap ratio (%):** Sets how much content adjacent chunks share.\nWhen overlap is enabled, content from the end of one chunk is copied to the start of the next.\nThis reduces context loss at chunk boundaries and improves semantic continuity.\nSet it to **0** for no overlap.\n*   **Table context window:** Sets the amount of preceding and following context, in tokens, attached to a table chunk.\nMore context can preserve the relationship between a table and the surrounding text.\nSet it to **0** to add no extra table context.\n*   **Image context window:** Sets the amount of preceding and following context, in tokens, attached to an image chunk.\nThis is useful when nearby text is needed to understand an image.\nThe default is **0**, which disables extra image context.\nFor DOCX table images, set the General Chunker's **Image context window** (`image_context_size`) to a positive token count to include cell text in image chunks.\nEnable **Vision enhancement** in the Parser to send that text with each image to the vision model.\n*   **Delimiters:** Sets the separators used to split text, such as the newline character `\\n`, periods, question marks, exclamation marks, and semicolons.\n*   **Split by delimiter:** Text is first split at the configured delimiters.\nThe system then combines adjacent segments according to the recommended chunk size to form chunks of suitable size while preserving meaning where possible.\n*   **Split positions:** Displays all configured delimiters so you can see which boundaries are used for chunking.\n*   **Add:** Adds a custom delimiter.\nYou can use characters that mark meaningful boundaries in your documents, such as heading or paragraph markers.\n*   **Use sub-chunks for retrieval:** Enables parent-child chunking.\nThe system creates smaller child chunks from larger parent chunks and uses the child chunks for retrieval.\nWhen a relevant child chunk matches, its parent chunk can provide more complete context.\nFor ordinary documents, start with the default **512-token** chunk size and choose delimiters that match the document structure.\nIncrease overlap when context frequently crosses chunk boundaries.\nConfigure context windows for documents with many tables or images.\nEnable sub-chunks when you need precise retrieval while retaining broader context."
+  },
+  {
+    "chunk_id": "dataset-configuration#0015",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration > Chunker Configuration > Title Chunker",
+    "n_tokens": 35,
+    "text": "##### Title Chunker\nThe Title Chunker identifies document structure from heading levels and organizes content into chunks.\nIt provides two modes: **Hierarchy** and **Group**."
+  },
+  {
+    "chunk_id": "dataset-configuration#0016",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration > Chunker Configuration > Title Chunker > Hierarchy",
+    "n_tokens": 415,
+    "text": "###### Hierarchy\nHierarchy builds a document tree from heading levels and generates independent chunks.\nEach chunk retains its full parent heading path.\nFor example, a chunk may contain `Part 1 > Chapter 3 > Section 2` followed by the body text.\nThis helps identify the chunk's location even when it is retrieved outside the original document.\nHierarchy is suitable for documents with relatively independent sections and meaningful heading structures, such as legal provisions, regulations, contracts, and technical specifications.\n*   **Chunk token limit:** Sets the maximum token count for a chunk.\nContent exceeding the limit is split further to avoid overly large chunks.\n*   **Heading level:** Selects the heading level used to generate chunks, such as **H3**.\nThe system identifies H1, H2, H3, and other levels according to the configured heading rules, then organizes and splits content at the selected level.\n*   **Separate parent heading content:** Controls whether body content directly under a parent heading is handled separately.\nEnabling it prevents the parent section's own content from being mixed with its child sections in one chunk.\n*   **Set first chunk as global context:** Uses the document's first chunk as document-level background information for subsequent chunks.\n*   **Rules:** Define how headings are recognized in different documents.\nEach rule can contain regular expressions for H1 through H5.\n*   **Regular expressions for H1–H5:** Identify headings at each level.\nFor example, expressions can match Markdown headings such as `#`, `##`, and `###`; numbered Chinese headings; or English headings such as `PART`, `Chapter`, `Section`, and `Article`.\n*   **Add regular expression:** Adds a heading level and its expression to the current rule.\n*   **Add rule:** Adds another set of heading recognition rules for a different language, numbering system, or document format.\nHierarchy works well when the location of content within the document matters.\nIts chunks retain the relevant heading relationships so that retrieval results can include both the body text and its section path."
+  },
+  {
+    "chunk_id": "dataset-configuration#0017",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration > Chunker Configuration > Title Chunker > Group",
+    "n_tokens": 295,
+    "text": "###### Group\nGroup creates flatter chunks at a selected heading level and combines adjacent small sections to preserve semantic continuity.\nUnlike Hierarchy, Group does not add the full parent heading path to every chunk.\nIt emphasizes continuity between nearby content.\nGroup is suitable for books, user manuals, reports, articles, and other documents whose neighboring paragraphs or sections depend on one another.\n*   **Chunk token limit:** Sets the maximum token count for a chunk.\nThe system combines adjacent sections based on heading structure while attempting to keep chunks within this limit.\n*   **Heading level:** Sets the heading level used to group and split content.\n*   **Automatic:** Lets the system choose an appropriate level based on the detected document structure.\n*   **H1, H2, H3, and other levels:** Select a specific level according to the document structure to control where content is grouped.\n*   **Rules:** Define how headings are recognized.\nAs with Hierarchy, you can use multiple sets of regular expressions for different formats, languages, and numbering systems.\n*   **Regular expressions for H1–H5:** Define matching patterns for each heading level.\n*   **Add regular expression:** Adds another heading-level expression to the current rule.\n*   **Add rule:** Adds another heading recognition rule for a different document structure.\nGroup works well when continuity between nearby sections matters.\nIt combines adjacent sections at heading boundaries to keep chunks meaningful without adding the full parent heading path to each one."
+  },
+  {
+    "chunk_id": "dataset-configuration#0018",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration > Extractor Configuration",
+    "n_tokens": 107,
+    "text": "#### Extractor Configuration\nOpen the **Extractor** tab to configure enrichment after chunking.\nExpand a function to view its settings and use the switch beside its name to enable it; expanding the section alone does not enable processing.\nThe panel lists **Auto keywords**, **Auto-question**, **Tags**, **Summary**, and **Metadata**.\nThe Extractor adds information to chunks after chunking.\nIt can use a model to generate keywords, questions, tags, contextual summaries, and metadata.\nThese additions can improve subsequent retrieval and question answering."
+  },
+  {
+    "chunk_id": "dataset-configuration#0019",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration > Extractor Configuration > Model",
+    "n_tokens": 39,
+    "text": "##### Model\nSelect the model used by the Extractor.\nEnabled keyword, question, summary, and metadata generation functions call the selected model.\nAvailable models depend on the configured providers and their capabilities."
+  },
+  {
+    "chunk_id": "dataset-configuration#0020",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration > Extractor Configuration > Auto keywords",
+    "n_tokens": 131,
+    "text": "##### Auto keywords\nAutomatically extract keywords or phrases that represent the main content of each chunk.\n*   **Number of keywords to extract:** Sets how many keywords are generated for each chunk.\nTurn on the **Auto keywords** switch and set the required number.\nTurn the switch off to disable extraction.\n*   **System prompt:** Sets the instruction sent to the model.\nThe default prompt asks the model to analyze the text and extract the `{{ topn }}` most important keywords or phrases.\nYou can adapt the prompt to specify keyword types, output language, or format.\nGenerated keywords add semantic information to chunks and can help with retrieval and content matching."
+  },
+  {
+    "chunk_id": "dataset-configuration#0021",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration > Extractor Configuration > Auto-question",
+    "n_tokens": 132,
+    "text": "##### Auto-question\nAutomatically generate questions that each chunk can answer.\nThis adds query-like expressions to the content.\n*   **Auto-question number:** Sets how many questions are generated for each chunk.\nTurn on the **Auto-question** switch and set the required number.\nTurn the switch off to disable question generation.\n*   **System prompt:** Sets the instruction sent to the model.\nThe default prompt asks the model to understand the text and generate `{{ topn }}` questions related to its main content.\nGenerated questions should cover important information in the chunk without repeating the same meaning.\nThey can make document content easier to match with users' natural-language questions."
+  },
+  {
+    "chunk_id": "dataset-configuration#0022",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration > Extractor Configuration > Tags",
+    "n_tokens": 117,
+    "text": "##### Tags\nExtract or match tags for chunks using a prepared tag file.\nTags can classify knowledge content and add semantic information.\n*   **Auto-tags:** Sets how many tags are extracted for each chunk.\nEnable the **Tags** switch to use this function; turn it off to disable processing.\n*   **Tag file:** Selects the file used for tag extraction.\nThe system matches or generates tags for chunks based on the selected tag collection.\nPrepare a tag file suitable for the Dataset before using this feature.\nA well-designed tag system can support content classification, retrieval, and filtering."
+  },
+  {
+    "chunk_id": "dataset-configuration#0023",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration > Extractor Configuration > Summary",
+    "n_tokens": 145,
+    "text": "##### Summary\nGenerate a concise contextual summary for each chunk and add it as supplementary information.\nThis helps a chunk retain essential background when viewed separately from its source document.\n*   **Summary** switch: Enables the selected model to summarize chunk content.\nTurn it off when summaries are not required.\n*   **System prompt:** Sets the instruction sent to the model.\nThe default prompt asks for a concise summary faithful to the source content, without introducing information absent from it.\nAugmented context is useful when a chunk may lose important background after splitting.\nFor example, a chunk containing only a short passage can gain a summary of its subject and context, helping retrieval and model understanding.\nEnabling this feature increases model calls and token usage."
+  },
+  {
+    "chunk_id": "dataset-configuration#0024",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration > Extractor Configuration > Metadata",
+    "n_tokens": 201,
+    "text": "##### Metadata\nAdd structured metadata to parsed content.\nMetadata describes document or chunk attributes and can be used for retrieval, filtering, and content management.\n*   **Metadata** switch: Enables extraction or generation according to the configured fields.\n*   **Settings:** Opens the metadata generation settings, where you configure the fields to extract or generate.\nMetadata generation settings provide the following options:\n*   **Generation:** Define metadata fields to generate.\nAdd fields and configure their descriptions, types, and values.\nThe system generates metadata based on these settings.\n*   **Built-in:** Enable predefined fields such as `update_time` and `file_name`.\n*   **Add:** Add a metadata field with a name, description, type, and value according to your needs.\nFor example, you can add fields for document type, department, author, subject, date, or business category.\nWell-configured metadata lets you narrow subsequent searches with metadata conditions.\nMetadata generated by a model may incur additional model calls and token usage."
+  },
+  {
+    "chunk_id": "dataset-configuration#0025",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Built-in Parsing Configuration > Indexer Configuration",
+    "n_tokens": 437,
+    "text": "#### Indexer Configuration\nIndexer prepares chunks for the retrieval engine.\n**Search method** displays the methods configured for the selected parsing mode, such as **Embedding** and **Full-text**.\nReview these labels, then configure **Filename embedding weight** and **Field** below.\nThe Indexer uses the embedding model configured for the Dataset; this panel has no separate embedding model selector.\n*   **Search method:** Displays **Embedding** and **Full-text** as labels.\nThese are not selectable checkboxes in the current panel.\n*   **Embedding:** Creates vector representations and a vector index for semantic retrieval.\nA relevant chunk may be retrieved even when the query does not use the same words as the source text.\n*   **Full-text:** Creates a full-text index for keyword matching.\nThis is useful for product codes, names, technical terms, code, and other content requiring exact matches.\n*   **Filename embedding weight:** Sets the filename's weight in the vector representation.\nThe filename contributes semantic information alongside the chunk content.\nA higher value gives it more influence.\nIncrease the weight when filenames clearly express document topics; decrease it when filenames are random identifiers or have little meaning.\n*   **Field:** Selects the content to embed.\nAvailable fields are **Processed text**, **Questions**, and **Augmented context**.\n*   **Processed text:** Indexes the chunk body produced by the Parser, Chunker, and other preceding steps.\nThis is the most direct method and the default selection.\n*   **Questions:** Indexes questions generated by the Extractor's **Auto-question** function.\nA user's question can then match a pre-generated question, which is useful for question-answering Datasets.\nConfigure automatic question extraction before using this field.\n*   **Augmented context:** Embeds the summary generated by the Extractor's **Summary** function.\nThis is useful when chunks need additional background for effective retrieval.\nStart with **Processed text**.\nTo use **Questions**, first enable **Auto-question** in Extractor; to use **Augmented context**, enable **Summary**.\nValidate that the required content is generated before relying on it for retrieval."
+  },
+  {
+    "chunk_id": "dataset-configuration#0026",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Custom Ingestion Pipeline",
+    "n_tokens": 268,
+    "text": "### Custom Ingestion Pipeline\n**Pipeline** means using a custom **Ingestion Pipeline** as the dataset's parsing method.\nIt is suitable for scenarios that require custom document processing logic or complex processing flows.\nCreate and publish the pipeline in **Agent > Ingestion pipeline** before applying it to a Dataset.\nA saved draft alone is not selectable for parsing.\n1.\nConfigure the pipeline, click **Save draft**, and resolve any **Checklist** issues.\n2.\nClick **Publish** and confirm to create a version.\n3.\nOpen the Dataset's **Configuration > Parsing mode**.\n4.\nExpand the custom pipeline and select the published version you want to use within the same dropdown.\nThere is no separate Version selector.\n**No published versions** means you must publish the pipeline first.\nEntries marked **Built in** can be selected directly.\n5.\nClick **Save**, then parse a sample document to validate the result.\nThe Dataset retains its selected version when another version is published.\nTo apply an update, select the new version in **Parsing mode**, save, and reparse the documents that need the updated processing.\nExisting chunks are not regenerated automatically.\n> Note: For pipeline creation, node configuration, and flow orchestration, see [**Ingestion Pipeline**](https://ragflow.io/docs/create_ingestion_pipeline)."
+  },
+  {
+    "chunk_id": "dataset-configuration#0027",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Auto Metadata: Automatic Metadata Configuration",
+    "n_tokens": 111,
+    "text": "### Auto Metadata: Automatic Metadata Configuration\nOpen **Extractor > Metadata > Settings** to configure metadata automatically generated during document parsing.\nEnable the **Metadata** switch for the settings to take effect during processing.\nThe system supports two types of metadata: **Generation** and **Built-in**.\nYou can configure them separately as needed.\n> Note: Changes in **Metadata generation settings** only take effect for newly parsed documents later.\nThey do not automatically update documents that have already completed parsing.\nTo apply the new configuration to existing documents, parse the relevant documents again."
+  },
+  {
+    "chunk_id": "dataset-configuration#0028",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Auto Metadata: Automatic Metadata Configuration > Generation: Custom Metadata Generation",
+    "n_tokens": 161,
+    "text": "#### Generation: Custom Metadata Generation\n**Generation** is used to customize metadata fields that need to be generated from document content.\nClick **Add** to add a field and configure the following items as needed:\n*   **Field**: The metadata field name.\n*   **Description**: The field description, used to explain the information to extract or generate from the document.\n*   **Type**: The field's data type.\n*   **Values**: The allowed values for the field, used to restrict the generated result's value range.\nAfter saving, the system generates corresponding metadata from document content during subsequent document parsing based on these field definitions.\n![Image 1: Configure a generated metadata field](https://raw.githubusercontent.com/infiniflow/ragflow-docs/main/images/auto_metadata_configuration_2.jpg)"
+  },
+  {
+    "chunk_id": "dataset-configuration#0029",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Auto Metadata: Automatic Metadata Configuration > Built-in: Built-in Metadata",
+    "n_tokens": 176,
+    "text": "#### Built-in: Built-in Metadata\n**Built-in** provides system-predefined metadata fields.\nYou do not need to manually create or configure field rules.\nUse the switch on the right side of each corresponding field to choose whether to generate that metadata during document parsing.\nThe following built-in fields are currently supported:\n*   **update_time**: Records the document update time.\n*   **file_name**: Records the document file name.\nSelect the fields to use, enable their switches, and then click **Save** to save the configuration.\nGenerated metadata can be used in document management and retrieval filtering.\nTo view or edit generated metadata, [**Metadata management**](https://ragflow.io/docs/metadata_management).\n![Image 2: Enable built-in metadata fields](https://raw.githubusercontent.com/infiniflow/ragflow-docs/main/images/auto_metadata_configuration_3.jpg)"
+  },
+  {
+    "chunk_id": "dataset-configuration#0030",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Table Column Role Configuration",
+    "n_tokens": 61,
+    "text": "### Table Column Role Configuration\nWhen a dataset uses **Table** as the built-in parsing method, you can use **Column mode** to set the purpose of each table column during parsing and retrieval.\nA column can be included in chunk text for indexing, used only as metadata, or used for both."
+  },
+  {
+    "chunk_id": "dataset-configuration#0031",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Table Column Role Configuration > Auto",
+    "n_tokens": 65,
+    "text": "#### Auto\nWhen **Auto** is selected, all columns are included in chunk text and are also stored as metadata.\nThis is RAGFlow's default setting.\nThis mode is suitable when you do not need to distinguish the purpose of each column and want all table content to participate in retrieval and also be available as metadata."
+  },
+  {
+    "chunk_id": "dataset-configuration#0032",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Table Column Role Configuration > Manual",
+    "n_tokens": 398,
+    "text": "#### Manual\nWhen **Manual** is selected, RAGFlow identifies columns in the table and displays them one by one according to the original table column names.\nFor example, **CRIM**, **ZN**, **INDUS**, **CHAS**, and similar names in the interface come from the column names in the current table.\nThey are not predefined RAGFlow fields.\nUsers can assign one of the following roles to each column through the drop-down menu on the right side of each column name:\n*   **Indexing**: Includes the column content in chunk text for vector retrieval and full-text retrieval.\nThis is suitable for columns that contain the main retrieval content.\n*   **Metadata**: Saves the column only as metadata and does not include it in chunk text.\nThis column can be used as a filter field to narrow the retrieval scope.\n*   **Both**: Uses the column for both indexing and metadata.\nThe column is included in chunk text and participates in vector retrieval and full-text retrieval, and can also be used as metadata for filtering.\nFor example, if a table contains four columns, **Title**, **Content**, **Category**, and **Year**, you can set them according to actual use:\n*   **Title → Both**: The title participates in retrieval and can also be used as metadata.\n*   **Content → Indexing**: The body text is mainly used for content retrieval.\n*   **Category → Metadata**: Used to filter retrieval results by category.\n*   **Year → Metadata**: Used to filter retrieval results by year.\nIn this way, fields that do not need to participate in content retrieval can be prevented from entering chunk text, while these fields are still preserved as retrieval filter conditions.\n> Note: Column role configuration applies to the column structure of a table, not to individual cells.\nAfter configuration is modified, the new settings apply to subsequently parsed documents.\nFor documents that have already completed parsing, the documents must be parsed again before the new column roles take effect."
+  },
+  {
+    "chunk_id": "dataset-configuration#0033",
+    "doc_id": "dataset-configuration",
+    "title_path": "Parsing Method > Associated Data Sources",
+    "n_tokens": 152,
+    "text": "### Associated Data Sources\nThe **Data source** area is used to associate the current dataset with data sources that have already been added.\nClick **Link data source** and select the data source to associate from existing data sources.\nAfter association, the current dataset can use the data provided by that data source.\nThis area is only used to establish and manage the association between the dataset and data sources.\nIt does not provide data source creation or connection configuration.\n> Tip: To add a new data source, or configure data source connection information, synchronization methods, and other settings, see [**Data source**](https://ragflow.io/docs/add_data_source/overview_and_page_management).\nAfter adding the data source, return to the dataset configuration page to associate it."
+  },
+  {
+    "chunk_id": "dataset-configuration#0034",
+    "doc_id": "dataset-configuration",
+    "title_path": "Sharing Scope",
+    "n_tokens": 134,
+    "text": "## Sharing Scope\n1.\nOpen **Dataset** and select the Dataset.\n2.\nOpen **Configuration > Basic** and find **Permissions**.\n3.\nSelect **Only me** to keep it private, or **Team** to share it with your team.\n4.\nClick **Save**.\n![Image 3: Open Source Edition Sharing Scope Configuration](https://raw.githubusercontent.com/infiniflow/ragflow-docs/main/images/open_source_edition_sharing_scope_configuration.jpg)\nSee [Team resource permissions](https://ragflow.io/docs/guides/team/resource_sharing/resource_sharing_and_permissions#member-permissions) for what members can do after sharing."
+  },
+  {
+    "chunk_id": "faq#0000",
+    "doc_id": "faq",
+    "title_path": "",
+    "n_tokens": 992,
+    "text": "Answers to questions about general features, troubleshooting, usage, and more.\n*   [General features](https://ragflow.io/docs/faq#general-features)\n*   [What sets RAGFlow apart from other RAG products?](https://ragflow.io/docs/faq#what-sets-ragflow-apart-from-other-rag-products)\n*   [Where can I find the RAGFlow version, and how do I interpret it?](https://ragflow.io/docs/faq#where-can-i-find-the-ragflow-version-and-how-do-i-interpret-it)\n*   [Why does RAGFlow use Elasticsearch as its default document engine?](https://ragflow.io/docs/faq#why-does-ragflow-use-elasticsearch-as-its-default-document-engine)\n*   [What are the differences between cloud.ragflow.io and a locally deployed open-source RAGFlow service?](https://ragflow.io/docs/faq#what-are-the-differences-between-cloudragflowio-and-a-locally-deployed-open-source-ragflow-service)\n*   [Why does RAGFlow require substantial system resources?](https://ragflow.io/docs/faq#why-does-ragflow-require-substantial-system-resources)\n*   [Which architectures or devices does RAGFlow support?](https://ragflow.io/docs/faq#which-architectures-or-devices-does-ragflow-support)\n*   [Do you offer an API for integration with third-party applications?](https://ragflow.io/docs/faq#do-you-offer-an-api-for-integration-with-third-party-applications)\n*   [Do you support stream output?](https://ragflow.io/docs/faq#do-you-support-stream-output)\n*   [What are the key differences between Search and Chat?](https://ragflow.io/docs/faq#what-are-the-key-differences-between-search-and-chat)\n*   [Troubleshooting](https://ragflow.io/docs/faq#troubleshooting)\n*   [How do I build a RAGFlow image from scratch?](https://ragflow.io/docs/faq#how-do-i-build-a-ragflow-image-from-scratch)\n*   [Why does PDF parsing fail when DeepDoc model files are missing?](https://ragflow.io/docs/faq#why-does-pdf-parsing-fail-when-deepdoc-model-files-are-missing)\n*   [Does the open-source 1.0 Go DeepDoc backend support GPU inference?](https://ragflow.io/docs/faq#does-the-open-source-10-go-deepdoc-backend-support-gpu-inference)\n*   [Why can't RAGFlow access my Ollama model?](https://ragflow.io/docs/faq#why-cant-ragflow-access-my-ollama-model)\n*   [Why can't Nginx reach the Go API?](https://ragflow.io/docs/faq#why-cant-nginx-reach-the-go-api)\n*   [What does `network anomaly: There is an abnormality in your network and you cannot connect to the server` mean?](https://ragflow.io/docs/faq#what-does-network-anomaly-there-is-an-abnormality-in-your-network-and-you-cannot-connect-to-the-server-mean)\n*   [Why are document tasks waiting in the queue?](https://ragflow.io/docs/faq#why-are-document-tasks-waiting-in-the-queue)\n*   [Why does document parsing stall below 1%?](https://ragflow.io/docs/faq#why-does-document-parsing-stall-below-1)\n*   [Why does PDF parsing stall near completion without any errors in the logs?](https://ragflow.io/docs/faq#why-does-pdf-parsing-stall-near-completion-without-any-errors-in-the-logs)\n*   [What does `Index failure` mean?](https://ragflow.io/docs/faq#what-does-index-failure-mean)\n*   [How do I check RAGFlow logs?](https://ragflow.io/docs/faq#how-do-i-check-ragflow-logs)\n*   [How do I check the status of each RAGFlow component?](https://ragflow.io/docs/faq#how-do-i-check-the-status-of-each-ragflow-component)\n*   [Why can't RAGFlow connect to Elasticsearch?](https://ragflow.io/docs/faq#why-cant-ragflow-connect-to-elasticsearch)\n*   [Why does the Elasticsearch container fail to start with `Elasticsearch did not exit normally`?](https://ragflow.io/docs/faq#why-does-the-elasticsearch-container-fail-to-start-with-elasticsearch-did-not-exit-normally)"
+  },
+  {
+    "chunk_id": "faq#0001",
+    "doc_id": "faq",
+    "title_path": "",
+    "n_tokens": 1016,
+    "text": "*   [Why can't RAGFlow connect to Elasticsearch?](https://ragflow.io/docs/faq#why-cant-ragflow-connect-to-elasticsearch)\n*   [Why does the Elasticsearch container fail to start with `Elasticsearch did not exit normally`?](https://ragflow.io/docs/faq#why-does-the-elasticsearch-container-fail-to-start-with-elasticsearch-did-not-exit-normally)\n*   [Why does the Go API return a 404 response?](https://ragflow.io/docs/faq#why-does-the-go-api-return-a-404-response)\n*   [Do you provide examples of using DeepDoc to parse PDFs or other files?](https://ragflow.io/docs/faq#do-you-provide-examples-of-using-deepdoc-to-parse-pdfs-or-other-files)\n*   [Why can't RAGFlow find a required file?](https://ragflow.io/docs/faq#why-cant-ragflow-find-a-required-file)\n*   [Usage](https://ragflow.io/docs/faq#usage)\n*   [How do I run RAGFlow with a locally deployed LLM?](https://ragflow.io/docs/faq#how-do-i-run-ragflow-with-a-locally-deployed-llm)\n*   [How do I add an LLM that is not directly supported?](https://ragflow.io/docs/faq#how-do-i-add-an-llm-that-is-not-directly-supported)\n*   [How do I change the file size limit?](https://ragflow.io/docs/faq#how-do-i-change-the-file-size-limit)\n*   [How do I get an API key for integration with third-party applications?](https://ragflow.io/docs/faq#how-do-i-get-an-api-key-for-integration-with-third-party-applications)\n*   [How do I upgrade RAGFlow?](https://ragflow.io/docs/faq#how-do-i-upgrade-ragflow)\n*   [How do I switch the document engine to Infinity?](https://ragflow.io/docs/faq#how-do-i-switch-the-document-engine-to-infinity)\n*   [Where are uploaded files stored in RAGFlow?](https://ragflow.io/docs/faq#where-are-uploaded-files-stored-in-ragflow)\n*   [How do I tune document parsing and embedding throughput?](https://ragflow.io/docs/faq#how-do-i-tune-document-parsing-and-embedding-throughput)\n*   [Why can't I retrieve relevant content in Search or Chat even though the document was parsed successfully?](https://ragflow.io/docs/faq#why-cant-i-retrieve-relevant-content-in-search-or-chat-even-though-the-document-was-parsed-successfully)\n*   [Why does the same query produce different results in Retrieval, Search, and Chat?](https://ragflow.io/docs/faq#why-does-the-same-query-produce-different-results-in-retrieval-search-and-chat)\n*   [How can I tell whether a problem comes from document parsing, chunking, retrieval, or answer generation?](https://ragflow.io/docs/faq#how-can-i-tell-whether-a-problem-comes-from-document-parsing-chunking-retrieval-or-answer-generation)\n*   [Can the same dataset be used by Search, Chat, and Agent?](https://ragflow.io/docs/faq#can-the-same-dataset-be-used-by-search-chat-and-agent)\n*   [Should I adjust chunking, retrieval settings, or models first?](https://ragflow.io/docs/faq#should-i-adjust-chunking-retrieval-settings-or-models-first)\n*   [What needs to be reprocessed after changing the embedding model, reranker, or LLM?](https://ragflow.io/docs/faq#what-needs-to-be-reprocessed-after-changing-the-embedding-model-reranker-or-llm)\n*   [Why can the model still hallucinate when the answer exists in the dataset?](https://ragflow.io/docs/faq#why-can-the-model-still-hallucinate-when-the-answer-exists-in-the-dataset)\n*   [How do I reduce my chat assistant's response latency?](https://ragflow.io/docs/faq#how-do-i-reduce-my-chat-assistants-response-latency)\n*   [How do I reduce my Agent's response latency?](https://ragflow.io/docs/faq#how-do-i-reduce-my-agents-response-latency)\n*   [How do I use MinerU to parse PDF documents?](https://ragflow.io/docs/faq#how-do-i-use-mineru-to-parse-pdf-documents)\n*   [How do I configure MinerU-specific settings?](https://ragflow.io/docs/faq#how-do-i-configure-mineru-specific-settings)"
+  },
+  {
+    "chunk_id": "faq#0002",
+    "doc_id": "faq",
+    "title_path": "",
+    "n_tokens": 281,
+    "text": "*   [How do I reduce my Agent's response latency?](https://ragflow.io/docs/faq#how-do-i-reduce-my-agents-response-latency)\n*   [How do I use MinerU to parse PDF documents?](https://ragflow.io/docs/faq#how-do-i-use-mineru-to-parse-pdf-documents)\n*   [How do I configure MinerU-specific settings?](https://ragflow.io/docs/faq#how-do-i-configure-mineru-specific-settings)\n*   [How do I use MinerU with a vLLM server for document parsing?](https://ragflow.io/docs/faq#how-do-i-use-mineru-with-a-vllm-server-for-document-parsing)\n*   [How do I use an external Docling Serve server for document parsing?](https://ragflow.io/docs/faq#how-do-i-use-an-external-docling-serve-server-for-document-parsing)\n*   [How do I use PaddleOCR for document parsing?](https://ragflow.io/docs/faq#how-do-i-use-paddleocr-for-document-parsing)\n*   [How do I use Ollama with RAGFlow for local LLM inference?](https://ragflow.io/docs/faq#how-do-i-use-ollama-with-ragflow-for-local-llm-inference)"
+  },
+  {
+    "chunk_id": "faq#0003",
+    "doc_id": "faq",
+    "title_path": "General features > What sets RAGFlow apart from other RAG products?",
+    "n_tokens": 133,
+    "text": "## General features\n### What sets RAGFlow apart from other RAG products?\nRAGFlow provides an end-to-end RAG platform that goes beyond basic document chunking and retrieval.\nIts key strengths include:\n*   **Deep document understanding** for complex content such as text, tables, and images.\n*   **Flexible retrieval and traceable answers** with multiple retrieval strategies, reranking, and citations.\n*   **Agentic capabilities** for multi-step retrieval, reasoning, tool use, and workflows.\n*   **Knowledge compilation** for organizing documents into structured knowledge artifacts.\n*   **Broad model and integration support** for building different RAG applications."
+  },
+  {
+    "chunk_id": "faq#0004",
+    "doc_id": "faq",
+    "title_path": "General features > Where can I find the RAGFlow version, and how do I interpret it?",
+    "n_tokens": 204,
+    "text": "### Where can I find the RAGFlow version, and how do I interpret it?\nFor self-hosted deployments, open **User settings** on a desktop-sized screen.\nThe RAGFlow version number is displayed at the bottom-left of the settings page.\nIt is hidden on narrow screens and is not displayed in RAGFlow Cloud (`cloud.ragflow.io`).\nIf you build RAGFlow from source, the Go admin and ingestor log their versions at startup.\nThe server also prints its version with `bin/ragflow_server --version`.\nFor example, `v0.27.1-14-g6daae7f2` means 14 commits after the `v0.27.1` tag, at a commit whose abbreviated ID is `6daae7f2`.\nThe actual value comes from the packaged `VERSION` file or, when that file is absent, from `git describe`; it may be a tag alone or `unknown` if neither source supplies a version."
+  },
+  {
+    "chunk_id": "faq#0005",
+    "doc_id": "faq",
+    "title_path": "General features > Why does RAGFlow use Elasticsearch as its default document engine?",
+    "n_tokens": 98,
+    "text": "### Why does RAGFlow use Elasticsearch as its default document engine?\nElasticsearch meets RAGFlow's core hybrid search requirements, including full-text search, vector search, phrase search, and advanced ranking capabilities.\nThe Go backend also supports [Infinity](https://github.com/infiniflow/infinity) as a document engine.\nInfinity is an AI-native database developed by InfiniFlow and optimized for RAG workloads.\nSupport levels and available features may vary between document engines."
+  },
+  {
+    "chunk_id": "faq#0006",
+    "doc_id": "faq",
+    "title_path": "General features > What are the differences between cloud.ragflow.io and a locally deployed open-source RAGFlow service?",
+    "n_tokens": 130,
+    "text": "### What are the differences between cloud.ragflow.io and a locally deployed open-source RAGFlow service?\ncloud.ragflow.io is the hosted RAGFlow service.\nIt provides managed infrastructure and subscription-based limits and features, while a locally deployed open-source service gives you control over deployment, data, models, storage, and system resources.\nREST API access on cloud.ragflow.io depends on the subscription plan.\nCheck the current plan details on the [RAGFlow website](https://ragflow.io/) before relying on API access.\nA locally deployed service exposes the RAGFlow HTTP APIs directly and uses API keys created in its UI."
+  },
+  {
+    "chunk_id": "faq#0007",
+    "doc_id": "faq",
+    "title_path": "General features > Why does RAGFlow require substantial system resources?",
+    "n_tokens": 106,
+    "text": "### Why does RAGFlow require substantial system resources?\nRAGFlow runs multiple components for document parsing, embedding, full-text and vector indexing, retrieval, task processing, metadata storage, caching, and object storage.\nSome document parsers also load or download machine-learning models and may require significant CPU and memory resources.\nActual resource usage depends on the selected document engine, parser, model provider, document volume, and workload.\nSee the [quickstart prerequisites](https://ragflow.io/docs/#prerequisites) for the recommended starting configuration."
+  },
+  {
+    "chunk_id": "faq#0008",
+    "doc_id": "faq",
+    "title_path": "General features > Which architectures or devices does RAGFlow support?",
+    "n_tokens": 69,
+    "text": "### Which architectures or devices does RAGFlow support?\nThe documented Go image build targets Linux AMD64.\nBuilding on another architecture requires a matching dependency image and native libraries, and the selected document engine must support that architecture.\nThe commands in the [quickstart guide](https://ragflow.io/docs/#start-up-the-server) target AMD64."
+  },
+  {
+    "chunk_id": "faq#0009",
+    "doc_id": "faq",
+    "title_path": "General features > Do you offer an API for integration with third-party applications?",
+    "n_tokens": 37,
+    "text": "### Do you offer an API for integration with third-party applications?\nSee the [RAGFlow HTTP API Reference](https://ragflow.io/docs/http_api_reference) for integration endpoints."
+  },
+  {
+    "chunk_id": "faq#0010",
+    "doc_id": "faq",
+    "title_path": "General features > Do you support stream output?",
+    "n_tokens": 150,
+    "text": "### Do you support stream output?\nYes.\nRAGFlow supports both streaming and non-streaming responses.\nThe interactive Chat and Agent pages display responses as they are generated, while the embedded chat configuration provides an **Enable streaming responses** option.\nFor HTTP API calls, use the endpoint's `stream` parameter to select the response mode.\nDefaults can differ between endpoints, so check the corresponding API reference:\n*   [Create chat completion](https://ragflow.io/docs/http_api_reference#create-chat-completion)\n*   [Converse with chat assistant](https://ragflow.io/docs/http_api_reference#converse-with-chat-assistant)\n*   [Converse with agent](https://ragflow.io/docs/http_api_reference#converse-with-agent)"
+  },
+  {
+    "chunk_id": "faq#0011",
+    "doc_id": "faq",
+    "title_path": "General features > What are the key differences between Search and Chat?",
+    "n_tokens": 114,
+    "text": "### What are the key differences between Search and Chat?\n*   **Search** is designed for direct knowledge retrieval.\nIt retrieves and ranks relevant content from one or more datasets and presents the results for users to review.\n*   **Chat** is designed for conversational question answering.\nIt retrieves relevant knowledge and uses an LLM to generate answers, supporting multi-turn conversations and more advanced retrieval capabilities such as Agentic Retrieval.\nUse **Search** when you want to find and inspect relevant knowledge directly, and **Chat** when you want generated answers based on that knowledge."
+  },
+  {
+    "chunk_id": "faq#0012",
+    "doc_id": "faq",
+    "title_path": "Troubleshooting > How do I build a RAGFlow image from scratch?",
+    "n_tokens": 73,
+    "text": "## Troubleshooting\n### How do I build a RAGFlow image from scratch?\nBuild the Go image from the repository root with `Dockerfile`, then set `RAGFLOW_IMAGE` in **docker/.env**.\nSee the [quickstart guide](https://ragflow.io/docs/#start-up-the-server) for the current commands and prerequisites."
+  },
+  {
+    "chunk_id": "faq#0013",
+    "doc_id": "faq",
+    "title_path": "Troubleshooting > Why does PDF parsing fail when DeepDoc model files are missing?",
+    "n_tokens": 115,
+    "text": "### Why does PDF parsing fail when DeepDoc model files are missing?\nThe Go API and ingestor initialize the in-process DeepDoc backend.\nCheck their logs for model initialization errors and verify that the configured `DEEPDOC_MODEL_DIR` contains the required model files, including `det.ort`, `layout.ort`, `tsr.ort`, `rec.ort`, and `ocr.res`.\nIf you use the shared model asset directory, check `MODEL_ASSETS_DIR` instead.\nRestore the missing files from the deployment's model assets, then restart the affected service."
+  },
+  {
+    "chunk_id": "faq#0014",
+    "doc_id": "faq",
+    "title_path": "Troubleshooting > Does the open-source 1.0 Go DeepDoc backend support GPU inference?",
+    "n_tokens": 45,
+    "text": "### Does the open-source 1.0 Go DeepDoc backend support GPU inference?\nNo.\nThe RAGFlow open-source 1.0 Go DeepDoc backend runs layout analysis, OCR, and table recognition on CPU."
+  },
+  {
+    "chunk_id": "faq#0015",
+    "doc_id": "faq",
+    "title_path": "Troubleshooting > Why can't RAGFlow access my Ollama model?",
+    "n_tokens": 157,
+    "text": "### Why can't RAGFlow access my Ollama model?\nCheck that Ollama is running, the model has been downloaded, the model name is correct, and the Ollama Base URL is reachable from the RAGFlow container.\nIf the request times out while loading the model, check the Ollama logs and available memory.\nTry a smaller model or allocate more memory if necessary.\nSee [Deploy a local LLM](https://ragflow.io/docs/deploy_local_llm) for more information.\nFor setup instructions, see [How do I use Ollama with RAGFlow for local LLM inference?](https://ragflow.io/docs/faq#how-do-i-use-ollama-with-ragflow-for-local-llm-inference)"
+  },
+  {
+    "chunk_id": "faq#0016",
+    "doc_id": "faq",
+    "title_path": "Troubleshooting > Why can't Nginx reach the Go API?",
+    "n_tokens": 94,
+    "text": "### Why can't Nginx reach the Go API?\nCheck that the Go API and Admin services started, then review the RAGFlow container and Nginx logs.\nIn the target Go configuration, Nginx forwards API requests to port `9380` and Admin requests to port `9381`.\nCheck the active `ragflow.conf` against `docker/nginx/ragflow.conf.golang` and verify that those services are listening before changing the proxy configuration."
+  },
+  {
+    "chunk_id": "faq#0017",
+    "doc_id": "faq",
+    "title_path": "Troubleshooting > What does `network anomaly: There is an abnormality in your network and you cannot connect to the server` mean?",
+    "n_tokens": 240,
+    "text": "### What does `network anomaly: There is an abnormality in your network and you cannot connect to the server` mean?\n![Image 1: anomaly](https://github.com/infiniflow/ragflow/assets/93570324/beb7ad10-92e4-4a58-8886-bfb7cbd09e5d)\nYou cannot log in until the services are initialized.\nReview the RAGFlow container logs (`docker logs -f ragflow-cpu` from the repository root).\nThe Go services log these startup messages:\n`Starting api server: ...Server starting on port: 9380Starting admin server: ...Starting RAGFlow admin HTTP server on port: 9381Starting ingestor server: ...Ingestor ...\ninitializedRAGFlow ingestion service version: ...`\nThese messages come from services in one Go process.\nAdmin starts before API, followed by the workers; worker logs can interleave.\nCheck the logs for startup errors, use the [system health API](https://ragflow.io/docs/http_api_reference#check-system-health) to inspect dependencies, and verify that the ingestor has registered with admin before treating document parsing as ready."
+  },
+  {
+    "chunk_id": "faq#0018",
+    "doc_id": "faq",
+    "title_path": "Troubleshooting > Why are document tasks waiting in the queue?",
+    "n_tokens": 160,
+    "text": "### Why are document tasks waiting in the queue?\nThe Go ingestor consumes document tasks from NATS JetStream.\nA growing queue can mean that no ingestor is consuming, workers are busy, or tasks are repeatedly failing.\n1.\nCheck that the NATS and RAGFlow containers are running, and inspect their logs for connection or consumer errors.\n2.\nCheck the ingestor logs for `Ingestor ...\ninitialized`, `NATS stream RAGFLOW_TASKS ready`, pull errors, and task failures.\nConfirm that the ingestor is registered with admin.\n3.\nCheck whether workers are processing tasks and whether the task status or document progress changes.\nInvestigate the first task error before retrying it.\nDo not clear the queue as a first troubleshooting step: doing so can discard pending work."
+  },
+  {
+    "chunk_id": "faq#0019",
+    "doc_id": "faq",
+    "title_path": "Troubleshooting > Why does document parsing stall below 1%?",
+    "n_tokens": 299,
+    "text": "### Why does document parsing stall below 1%?\n![Image 2: stall](https://github.com/infiniflow/ragflow/assets/93570324/3589cc25-c733-47d5-bbfc-fedb74a3da50)\nClick the red cross beside the 'parsing status' bar, then restart the parsing process to see if the issue remains.\nIf the issue persists and your RAGFlow is deployed locally, try the following:\n1.\nCheck the RAGFlow container logs for API, admin, and ingestor startup errors:\n`docker logs -f ragflow-cpu`\n2.\nConfirm that the Go ingestor is running and sending heartbeats to admin.\nCheck admin's service status for the ingestor; an API health response alone does not confirm that workers are consuming tasks.\n3.\nCheck the NATS connection and JetStream consumer in the logs.\nLook for pull errors, consumer initialization failures, and repeated task failures.\n4.\nCheck the parser and tokenizer assets separately.\nMissing DeepDoc model files prevent the API or ingestor from starting because the in-process DeepDoc backend is required.\nA missing `cl100k_base.tiktoken` table does not normally prevent startup, but ingestion fails for models that declare that tokenizer until the table is restored.\n5.\nCheck whether ingestor workers are processing tasks and whether task progress changes.\nIf a worker stops making progress, inspect its task error and available memory before retrying."
+  },
+  {
+    "chunk_id": "faq#0020",
+    "doc_id": "faq",
+    "title_path": "Troubleshooting > Why does PDF parsing stall near completion without any errors in the logs?",
+    "n_tokens": 199,
+    "text": "### Why does PDF parsing stall near completion without any errors in the logs?\nClick the red cross beside the 'parsing status' bar, then restart the parsing process to see if the issue remains.\nIf the issue persists, check the ingestor and container logs for an out-of-memory error.\nMake sure the Docker runtime or host has enough memory available for the RAGFlow service, and reduce concurrent parsing work if necessary.\nThe standard Go Compose file does not apply `MEM_LIMIT` to `ragflow-cpu`; that variable limits selected dependency services.\nChanging it does not increase the memory available to the Go ingestor.\nAdjust the Docker runtime or host allocation, or add an explicit service-level memory limit in a Compose override if your environment requires one.\n![Image 3: nearcompletion](https://github.com/infiniflow/ragflow/assets/93570324/563974c3-f8bb-4ec8-b241-adcda8929cbb)"
+  },
+  {
+    "chunk_id": "faq#0021",
+    "doc_id": "faq",
+    "title_path": "Troubleshooting > What does `Index failure` mean?",
+    "n_tokens": 74,
+    "text": "### What does `Index failure` mean?\nAn index failure means that RAGFlow could not write the processed document chunks to the configured document engine.\nCheck the task logs, embedding model, document engine connection, and system health.\nIf you use Elasticsearch, Infinity, or another document engine supported by the current Go backend, verify that the corresponding service is running and accessible."
+  },
+  {
+    "chunk_id": "faq#0022",
+    "doc_id": "faq",
+    "title_path": "Troubleshooting > How do I check RAGFlow logs?",
+    "n_tokens": 59,
+    "text": "### How do I check RAGFlow logs?\nFrom the repository root, follow the Go service logs written to the mounted log directory:\n`tail -f docker/ragflow-logs/*.log`\nTo view the container's combined output, use `docker logs -f ragflow-cpu`."
+  },
+  {
+    "chunk_id": "faq#0023",
+    "doc_id": "faq",
+    "title_path": "Troubleshooting > How do I check the status of each RAGFlow component?",
+    "n_tokens": 147,
+    "text": "### How do I check the status of each RAGFlow component?\n1.\nFrom the repository root, check the Go deployment's containers:\nReview the RAGFlow service logs:\n`docker logs -f ragflow-cpu`\nCheck the `nats` and selected document engine services in the same Compose project when diagnosing ingestion or indexing.\n2.\nUse the [system health API](https://ragflow.io/docs/http_api_reference#check-system-health) to check the database, Kvrocks cache, document engine, object storage, and NATS message queue.\nA running container does not necessarily mean that the service inside it is healthy.\nCheck the health API and logs for connection, port, DNS, and configuration errors."
+  },
+  {
+    "chunk_id": "faq#0024",
+    "doc_id": "faq",
+    "title_path": "Troubleshooting > Why can't RAGFlow connect to Elasticsearch?",
+    "n_tokens": 181,
+    "text": "### Why can't RAGFlow connect to Elasticsearch?\n1.\nCheck the status of the Elasticsearch Docker container:\n`docker ps |grep es01`\nA healthy Elasticsearch container should report `healthy`.\nThe default Go Compose deployment exposes Elasticsearch on host port `1200`, while the container listens on port `9200`.\n2.\nFollow [the system health API](https://ragflow.io/docs/http_api_reference#check-system-health) to check the health status of the Elasticsearch service.\nThe status of a Docker container does not necessarily reflect the status of the service inside it.\nA service can be unhealthy even when its container is up and running.\nPossible causes include network failures, incorrect ports, and DNS or configuration errors.\n3.\nIf your container keeps restarting, ensure `vm.max_map_count`>= 262144.\nOn Linux, update **/etc/sysctl.conf** to keep the change permanent."
+  },
+  {
+    "chunk_id": "faq#0025",
+    "doc_id": "faq",
+    "title_path": "Troubleshooting > Why does the Elasticsearch container fail to start with `Elasticsearch did not exit normally`?",
+    "n_tokens": 107,
+    "text": "### Why does the Elasticsearch container fail to start with `Elasticsearch did not exit normally`?\nOn Linux, an insufficient `vm.max_map_count` value is a common cause.\nCheck the Elasticsearch logs first.\nIf they report that `vm.max_map_count` is too low, set it to at least 262144 and add the setting to **/etc/sysctl.conf** so it persists after a reboot.\nIf the logs report a different error, check memory, disk space, permissions, and the Elasticsearch data directory instead."
+  },
+  {
+    "chunk_id": "faq#0026",
+    "doc_id": "faq",
+    "title_path": "Troubleshooting > Why does the Go API return a 404 response?",
+    "n_tokens": 154,
+    "text": "### Why does the Go API return a 404 response?\nThe Go API returns HTTP 404 with `Not Found: <path>` when a request does not match a route.\nYour URL may point to the wrong service.\nFor normal UI and API access, use `http://<IP_OF_YOUR_MACHINE>` when `SVR_WEB_HTTP_PORT` is 80, or include the configured web port.\nNginx forwards API traffic to the Go API on internal port `9380` and Admin traffic to internal port `9381`.\nThe Go Compose deployment uses `SVR_HTTP_PORT` and `ADMIN_SVR_HTTP_PORT` for the directly published API and Admin host ports.\nFor normal browser and API access, prefer the Nginx web port."
+  },
+  {
+    "chunk_id": "faq#0027",
+    "doc_id": "faq",
+    "title_path": "Troubleshooting > Do you provide examples of using DeepDoc to parse PDFs or other files?",
+    "n_tokens": 233,
+    "text": "### Do you provide examples of using DeepDoc to parse PDFs or other files?\nYes.\nThe Go parser implementations are in `internal/parser/parser`, and the Go DeepDoc integration is in `internal/deepdoc`.\nThe following tests provide concrete usage examples:\n*   [`internal/deepdoc/parser/pdf/parser_pipeline_integration_test.go`](https://github.com/infiniflow/ragflow/blob/main/internal/deepdoc/parser/pdf/parser_pipeline_integration_test.go) demonstrates the PDF parsing and post-processing pipeline.\n*   [`internal/deepdoc/parser/office/parser_integration_test.go`](https://github.com/infiniflow/ragflow/blob/main/internal/deepdoc/parser/office/parser_integration_test.go) demonstrates DOCX parsing.\n*   [`internal/parser/parser/pdf_parser_pages_e2e_test.go`](https://github.com/infiniflow/ragflow/blob/main/internal/parser/parser/pdf_parser_pages_e2e_test.go) demonstrates configuring and calling the higher-level PDF parser adapter.\nRAGFlow's ingestor uses these components when it processes documents.\nThese files are integration or end-to-end tests, so review their prerequisites and build constraints before running them directly."
+  },
+  {
+    "chunk_id": "faq#0028",
+    "doc_id": "faq",
+    "title_path": "Troubleshooting > Why can't RAGFlow find a required file?",
+    "n_tokens": 112,
+    "text": "### Why can't RAGFlow find a required file?\nCheck the complete Go error message and surrounding logs to identify the missing path.\n*   If a model file is missing, check whether the required model was downloaded successfully.\n*   If an uploaded document is missing, check the configured object storage service.\n*   If a temporary or local file is missing, check the container volume mappings and file permissions.\nUse the [system health API](https://ragflow.io/docs/http_api_reference#check-system-health) to verify the configured object storage and other dependencies."
+  },
+  {
+    "chunk_id": "faq#0029",
+    "doc_id": "faq",
+    "title_path": "Usage > How do I run RAGFlow with a locally deployed LLM?",
+    "n_tokens": 55,
+    "text": "## Usage\n### How do I run RAGFlow with a locally deployed LLM?\nYou can use Ollama or vLLM to deploy local models.\nSee [Deploy Local Models](https://ragflow.io/docs/deploy_local_llm) for configuration instructions."
+  },
+  {
+    "chunk_id": "faq#0030",
+    "doc_id": "faq",
+    "title_path": "Usage > How do I add an LLM that is not directly supported?",
+    "n_tokens": 94,
+    "text": "### How do I add an LLM that is not directly supported?\nIf your model is not currently supported but has APIs compatible with those of OpenAI, click **OpenAI-API-Compatible** on the **Model providers** page to configure your model:\n![Image 4: openai-api-compatible](https://github.com/user-attachments/assets/b1e964f2-b86e-41af-8528-fd8a96dc5f6f)"
+  },
+  {
+    "chunk_id": "faq#0031",
+    "doc_id": "faq",
+    "title_path": "Usage > How do I change the file size limit?",
+    "n_tokens": 256,
+    "text": "### How do I change the file size limit?\nThe Go API limits non-multipart request bodies to 1 MiB by default.\nSet `MAX_JSON_CONTENT_LENGTH` to change that limit in bytes.\nMultipart upload requests share a 1 GiB default total-body limit; set `MAX_MULTIPART_CONTENT_LENGTH` to change it in bytes.\nUpload endpoints can enforce smaller per-file or per-request limits.\nThe file-manager per-file limit follows `MAX_MULTIPART_CONTENT_LENGTH` (1 GiB by default).\nDataset documents allow 128 MiB per file by default; set `MAX_DOCUMENT_UPLOAD_SIZE` to change that limit in bytes.\nThe total multipart request limit must also be large enough for the file and multipart overhead.\nDocument-info uploads allow 100 MiB per file, and increasing the shared multipart limit does not raise that limit.\nIf you raise the multipart limit above 1 GiB, also increase `client_max_body_size` in **docker/nginx/nginx.conf**.\nThe Go image contains its own copy of this file, so make the change effective by either rebuilding `RAGFLOW_IMAGE` or enabling the `./nginx/nginx.conf:/etc/nginx/nginx.conf` bind mount for the deployed service in **docker/docker-compose.yml**, then recreate that service."
+  },
+  {
+    "chunk_id": "faq#0032",
+    "doc_id": "faq",
+    "title_path": "Usage > How do I get an API key for integration with third-party applications?",
+    "n_tokens": 66,
+    "text": "### How do I get an API key for integration with third-party applications?\nIn the RAGFlow UI, click your avatar, open the **API** page, and copy or create an API key.\nUse that key to authenticate requests to the [RAGFlow HTTP API](https://ragflow.io/docs/http_api_reference)."
+  },
+  {
+    "chunk_id": "faq#0033",
+    "doc_id": "faq",
+    "title_path": "Usage > How do I upgrade RAGFlow?",
+    "n_tokens": 264,
+    "text": "### How do I upgrade RAGFlow?\nFor a Go Compose deployment:\n1.\nBack up the database, object storage, and deployment configuration.\n2.\nFrom the repository root, stop the deployment without deleting its volumes:`docker compose --env-file docker/.env -f docker/docker-compose.yml down`\n3.\nUpdate the repository to the RAGFlow version you intend to deploy.\n4.\nSet `RAGFLOW_IMAGE` in **docker/.env** to a compatible Go image.\nIf you build from source, build `Dockerfile`, tag the image, and use that tag as `RAGFLOW_IMAGE`.\n5.\nPull the configured images when using registry images, then start the deployment:`docker compose --env-file docker/.env -f docker/docker-compose.yml pulldocker compose --env-file docker/.env -f docker/docker-compose.yml up -d`\n6.\nCheck the service state and logs, then call `/api/v1/system/healthz` through the configured web endpoint to verify the dependencies.\nThe OSS server runs migrations automatically before starting services.\nKeep the backup until the upgrade has been verified, and do not enable `RAGFLOW_DEV_MODE` in production to bypass downgrade protection.\nNever add `-v` to `docker compose down` unless you intend to delete the deployment's volumes."
+  },
+  {
+    "chunk_id": "faq#0034",
+    "doc_id": "faq",
+    "title_path": "Usage > How do I switch the document engine to Infinity?",
+    "n_tokens": 204,
+    "text": "### How do I switch the document engine to Infinity?\nTo switch your Go deployment's document engine from Elasticsearch to [Infinity](https://github.com/infiniflow/infinity), run these commands from the repository root:\nExisting document indexes are not transferred to Infinity automatically.\nBack up your data and plan to reprocess or reindex documents after switching engines.\n1.\nStop the current Go Compose deployment without deleting its volumes:\n`docker compose --env-file docker/.env -f docker/docker-compose.yml down`\n2.\nSet the following value in **docker/.env**.\nIts `COMPOSE_PROFILES` setting includes `DOC_ENGINE`, so this selects the Infinity service when the deployment starts:\n`DOC_ENGINE=infinity`\n3.\nStart the Go deployment and check its services:\n`docker compose --env-file docker/.env -f docker/docker-compose.yml up -ddocker ps`\n4.\nReprocess or reindex the documents so their searchable content is written to Infinity.\nVerify retrieval before retiring the old Elasticsearch data."
+  },
+  {
+    "chunk_id": "faq#0035",
+    "doc_id": "faq",
+    "title_path": "Usage > Where are uploaded files stored in RAGFlow?",
+    "n_tokens": 78,
+    "text": "### Where are uploaded files stored in RAGFlow?\nUploaded files are stored in the configured object storage backend.\nThe Go backend uses MinIO by default and also supports Amazon S3, Alibaba Cloud OSS, and Google Cloud Storage.\nThe internal bucket and object path depend on how and where the file was uploaded.\nManage uploaded files through RAGFlow instead of relying on a fixed storage path."
+  },
+  {
+    "chunk_id": "faq#0036",
+    "doc_id": "faq",
+    "title_path": "Usage > How do I tune document parsing and embedding throughput?",
+    "n_tokens": 99,
+    "text": "### How do I tune document parsing and embedding throughput?\nDocument indexing processes 32 chunks per batch.\nThe embedding request size comes from the model's `batch_size` capability, or defaults to `16` when the model does not provide one.\nTo tune embedding requests, set `TOKENIZER_EMBEDDING_BATCH_SIZE` to a positive integer.\nLarger batches can use more memory and may exceed the model provider's request limit, so increase the value gradually and verify parsing on representative documents."
+  },
+  {
+    "chunk_id": "faq#0037",
+    "doc_id": "faq",
+    "title_path": "Usage > Why can't I retrieve relevant content in Search or Chat even though the document was parsed successfully?",
+    "n_tokens": 110,
+    "text": "### Why can't I retrieve relevant content in Search or Chat even though the document was parsed successfully?\nSuccessful parsing only means that the document has been parsed and chunked.\nIt does not guarantee that relevant content can be retrieved.\nFirst, use **Retrieval** to check whether the expected chunks can be retrieved.\nIf not, check the chunking results, embedding model, similarity threshold, and reranker settings.\nIf the expected chunks are retrieved but Chat still gives an incorrect answer, check the Chat retrieval settings, system prompt, and LLM."
+  },
+  {
+    "chunk_id": "faq#0038",
+    "doc_id": "faq",
+    "title_path": "Usage > Why does the same query produce different results in Retrieval, Search, and Chat?",
+    "n_tokens": 97,
+    "text": "### Why does the same query produce different results in Retrieval, Search, and Chat?\n**Retrieval** is mainly used to evaluate whether relevant chunks can be retrieved from a dataset.\n**Search** further filters and ranks retrieved content according to its configuration, while **Chat** uses the retrieved content as context for an LLM to generate an answer.\nTherefore, even when using the same dataset, differences in retrieval settings, reranking, and answer generation can lead to different results."
+  },
+  {
+    "chunk_id": "faq#0039",
+    "doc_id": "faq",
+    "title_path": "Usage > How can I tell whether a problem comes from document parsing, chunking, retrieval, or answer generation?",
+    "n_tokens": 112,
+    "text": "### How can I tell whether a problem comes from document parsing, chunking, retrieval, or answer generation?\nCheck the RAG pipeline step by step:\n1.\nVerify that the document has been parsed correctly.\n2.\nCheck whether the resulting chunks contain the expected content.\n3.\nUse **Retrieval** to verify that the relevant chunks can be retrieved.\n4.\nIf retrieval works correctly but Chat or Agent produces an unexpected answer, check the application settings, system prompt, and LLM.\nThis helps identify which stage of the pipeline is causing the problem."
+  },
+  {
+    "chunk_id": "faq#0040",
+    "doc_id": "faq",
+    "title_path": "Usage > Can the same dataset be used by Search, Chat, and Agent?",
+    "n_tokens": 70,
+    "text": "### Can the same dataset be used by Search, Chat, and Agent?\nYes.\nThe same dataset can be used by different knowledge applications and Agents.\nThe dataset manages and indexes the underlying knowledge, while Search, Chat, and Agent use that knowledge in different ways.\nChanging application-level settings generally does not modify the original documents or chunks in the dataset."
+  },
+  {
+    "chunk_id": "faq#0041",
+    "doc_id": "faq",
+    "title_path": "Usage > Should I adjust chunking, retrieval settings, or models first?",
+    "n_tokens": 86,
+    "text": "### Should I adjust chunking, retrieval settings, or models first?\nStart by verifying that the document is parsed and chunked correctly.\nThen use **Retrieval** to evaluate retrieval quality.\nIf retrieval needs improvement, adjust settings such as the similarity threshold, vector similarity weight, or reranker.\nIf retrieval results are already relevant but the generated answer is still unsatisfactory, consider adjusting the prompt or changing the LLM."
+  },
+  {
+    "chunk_id": "faq#0042",
+    "doc_id": "faq",
+    "title_path": "Usage > What needs to be reprocessed after changing the embedding model, reranker, or LLM?",
+    "n_tokens": 161,
+    "text": "### What needs to be reprocessed after changing the embedding model, reranker, or LLM?\n*   When a dataset already contains chunks, changing the **embedding model** triggers a compatibility check: RAGFlow samples existing chunks, embeds them with the candidate model, and compares the new vectors with the stored vectors.\nThe switch is allowed when the average similarity is at least 0.9 and does not require reparsing.\nIf the models are incompatible, remove the existing chunks and parse the documents again, or create a new dataset with the new model.\n*   Changing the **reranker** affects only the ranking of retrieved results and does not require reparsing the documents.\n*   Changing the **LLM** affects query understanding and answer generation and does not normally require reparsing the dataset."
+  },
+  {
+    "chunk_id": "faq#0043",
+    "doc_id": "faq",
+    "title_path": "Usage > Why can the model still hallucinate when the answer exists in the dataset?",
+    "n_tokens": 73,
+    "text": "### Why can the model still hallucinate when the answer exists in the dataset?\nHaving the correct information in the dataset does not guarantee that it will be retrieved or that the LLM will strictly follow the retrieved context.\nCheck whether the content has been indexed correctly, whether the relevant chunks are retrieved, and whether the model uses the retrieved context appropriately when generating its answer."
+  },
+  {
+    "chunk_id": "faq#0044",
+    "doc_id": "faq",
+    "title_path": "Usage > How do I reduce my chat assistant's response latency?",
+    "n_tokens": 112,
+    "text": "### How do I reduce my chat assistant's response latency?\nTo reduce response latency, consider the following:\n*   Use a faster LLM with lower inference latency.\n*   Reduce the number of retrieved chunks by adjusting retrieval parameters such as **Top N**.\n*   Keep prompts concise and avoid unnecessary context.\n*   Disable optional features that require additional model calls when they are not needed.\n*   Use a reranker only when it provides a meaningful improvement in retrieval quality.\n*   Make sure the deployed model service has sufficient computing resources and low network latency."
+  },
+  {
+    "chunk_id": "faq#0045",
+    "doc_id": "faq",
+    "title_path": "Usage > How do I reduce my Agent's response latency?",
+    "n_tokens": 138,
+    "text": "### How do I reduce my Agent's response latency?\nAgent response time depends on the number of components, model calls, and external services involved in the workflow.\nTo improve response speed:\n*   Use faster models for components that do not require strong reasoning capabilities.\n*   Reduce unnecessary LLM, retrieval, tool, and HTTP calls.\n*   Simplify the Agent workflow and avoid excessively long execution paths.\n*   Limit the number of iterations in loops or reasoning-intensive components.\n*   Reduce the amount of context passed between components where possible.\n*   Run independent operations in parallel when the workflow supports it.\n*   Make sure external APIs and model services used by the Agent have low latency."
+  },
+  {
+    "chunk_id": "faq#0046",
+    "doc_id": "faq",
+    "title_path": "Usage > How do I use MinerU to parse PDF documents?",
+    "n_tokens": 541,
+    "text": "### How do I use MinerU to parse PDF documents?\nRAGFlow sends PDF documents to a remote MinerU service and polls for the parsed result.\nTo use it:\n1.\nPrepare a reachable MinerU API service:\n*   **MinerU 4.0** (`mineru-kit api-server`): the V1 API (`/v1/health`, `/v1/uploads`, `/v1/parse/jobs`, `/v1/files`).\nRAGFlow probes `/v1/health` and uses this cycle automatically.\nLegacy `/file_parse` and `/tasks` are **not** provided by MinerU 4.\n*   **MinerU 3.x**: `/file_parse` and `/tasks` (RAGFlow falls back to this when `/v1/health` is missing).\n2.\nIn **docker/.env** or on the **Model providers** page in the UI, configure RAGFlow as a remote client to MinerU:\n*   `MINERU_APISERVER`: The MinerU API endpoint (e.g., `http://mineru-host:8000`).\n*   `MINERU_API_KEY`: An API key if the MinerU service requires one.\n*   `MINERU_BACKEND`: On MinerU 3.x this is the `/file_parse``backend` field.\nOn MinerU 4.0 it is mapped to a V1 **tier** (`pipeline` → `basic`, `hybrid-*` → `standard`, `vlm-*` → `advanced`).\nYou can also set a 4.0 tier directly:\n*   `\"pipeline\"` (default for 3.x)\n*   `\"vlm-engine\"` / `\"hybrid-engine\"` / `\"vlm-http-client\"` / `\"hybrid-http-client\"` (3.x)\n*   `\"basic\"` / `\"standard\"` / `\"advanced\"` / `\"flash\"` (MinerU 4).\n3.\nIn the web UI, navigate to your dataset's **Configuration** page and find the **Ingestion pipeline** section:\n*   If you decide to use a chunking method from the **Built-in** dropdown, ensure it supports PDF parsing, then select **MinerU** from the **PDF parser** dropdown.\n*   If you use a custom ingestion pipeline instead, select **MinerU** in the **PDF parser** section of the **Parser** component.\nYou can configure MinerU through the **Model providers** page instead of setting environment variables.\nValues configured for the parser take precedence over `MINERU_APISERVER`, `MINERU_API_KEY`, and `MINERU_BACKEND`."
+  },
+  {
+    "chunk_id": "faq#0047",
+    "doc_id": "faq",
+    "title_path": "Usage > How do I configure MinerU-specific settings?",
+    "n_tokens": 370,
+    "text": "### How do I configure MinerU-specific settings?\nUse the following environment variables when MinerU is not configured directly in the parser:\n| Environment variable | Description | Default | Example |\n| --- | --- | --- | --- |\n| `MINERU_APISERVER` | URL of the MinerU API service | _unset_ | `MINERU_APISERVER=http://your-mineru-server:8886` |\n| `MINERU_API_KEY` | API key, when required by MinerU | _unset_ | `MINERU_API_KEY=your-key` |\n| `MINERU_BACKEND` | MinerU 3.x backend or 4.0 tier | `pipeline` | `MINERU_BACKEND=pipeline|standard|vlm-http-client` |\n| `MINERU_TIMEOUT` | MinerU request timeout | `1800` (30m) | `MINERU_TIMEOUT=3600` |\n1.\nSet `MINERU_APISERVER` to point RAGFlow to your MinerU API server.\n2.\nSet `MINERU_API_KEY` if your MinerU service requires authentication.\n3.\nSet `MINERU_BACKEND` to specify the backend sent with the parse request.\n4.\nOptionally set `MINERU_TIMEOUT` (seconds or duration string like `1h`) to bound the parse request.\nBoth native ingestion component parsing (`dispatchMinerUPDF`) and the legacy `PDFParser` path (`pdf_parser_mineru.go`) honor `MINERU_TIMEOUT` (as well as setup overrides `mineru_timeout` / `mineru_timeout_seconds`), ensuring a unified timeout knob across all MinerU execution modes (cloud, V1, and legacy polling).\nNon-default durations are safely clamped within 1s to 24h."
+  },
+  {
+    "chunk_id": "faq#0048",
+    "doc_id": "faq",
+    "title_path": "Usage > How do I use MinerU with a vLLM server for document parsing?",
+    "n_tokens": 224,
+    "text": "### How do I use MinerU with a vLLM server for document parsing?\nSet `MINERU_BACKEND` to `vlm-http-client` or `hybrid-http-client` to use a downstream OpenAI-compatible server such as vLLM.\nConfigure the downstream server URL on the MinerU service itself.\n1.\nEnsure a MinerU API service is reachable (for example `http://mineru-host:8886`).\n2.\nConfigure the MinerU service to use a reachable OpenAI-compatible server.\n3.\nConfigure the following in **docker/.env** (or your shell if running from source):\n*   `MINERU_APISERVER=http://mineru-host:8886`\n*   `MINERU_BACKEND=\"vlm-http-client\"` (or `\"hybrid-http-client\"`)\n4.\nSelect MinerU as the PDF parser in the dataset's ingestion settings, then check the ingestor logs if the remote parse request fails.\nFor these remote backends, the RAGFlow ingestor needs network access to MinerU.\nThe downstream model service is configured and reached by MinerU."
+  },
+  {
+    "chunk_id": "faq#0049",
+    "doc_id": "faq",
+    "title_path": "Usage > How do I use an external Docling Serve server for document parsing?",
+    "n_tokens": 310,
+    "text": "### How do I use an external Docling Serve server for document parsing?\nThe Go parser uses a remote Docling Serve endpoint.\nSet the endpoint in the parser configuration (`docling_server_url`) or provide it through `DOCLING_SERVER_URL` in **docker/.env**.\nIf the service requires bearer authentication, also set `docling_api_key` in the parser configuration or provide `DOCLING_API_KEY`:\n`DOCLING_SERVER_URL=http://your-docling-serve-host:5001DOCLING_API_KEY=your-api-key`\nThe Go parser sends PDFs to Docling Serve using `/v1/convert/source` and also tries `/v1alpha/convert/source` for older servers.\nIt sends `DOCLING_API_KEY` as a Bearer token.\nIf neither the parser configuration nor the environment variable supplies a URL, Docling parsing fails with a configuration error.\nLeave the API key unset when the service does not require authentication.\nTo skip OCR on PDFs that already contain text, set `docling_do_ocr` to `false` in the parser configuration or provide `DOCLING_DO_OCR=false`.\nChoose the PDF backend with `docling_pdf_backend` or `DOCLING_PDF_BACKEND`.\nRAGFlow passes these to Docling Serve as `do_ocr` and `pdf_backend` in every convert request.\nLeave them unset to keep Docling Serve's defaults.\n`DOCLING_DO_OCR=falseDOCLING_PDF_BACKEND=pypdfium2`"
+  },
+  {
+    "chunk_id": "faq#0050",
+    "doc_id": "faq",
+    "title_path": "Usage > How do I use PaddleOCR for document parsing?",
+    "n_tokens": 69,
+    "text": "### How do I use PaddleOCR for document parsing?\nRAGFlow includes PaddleOCR as an optional remote PDF parser.\nThe Go implementation supports both the asynchronous PaddleOCR Job API and a synchronous self-hosted `PaddleOCR.local` service.\nThere are two main ways to configure and use PaddleOCR in RAGFlow:"
+  },
+  {
+    "chunk_id": "faq#0051",
+    "doc_id": "faq",
+    "title_path": "Usage > How do I use PaddleOCR for document parsing? > 1. Using the official PaddleOCR API",
+    "n_tokens": 565,
+    "text": "#### 1.\nUsing the official PaddleOCR API\nThis method uses PaddleOCR's official API service with an access token.\n**Step 1: Configure RAGFlow**\n*   **Via Environment Variables:**\n`# In your docker/.env file:PADDLEOCR_API_URL=https://paddleocr.aistudio-app.com/apiPADDLEOCR_ACCESS_TOKEN=your-access-token-here` NOTE\nSetting environment variables auto-provisions the provider instance.\nBe sure to add or select a supported model (such as `PaddleOCR-VL-1.6` or `PP-StructureV3`) under **Model providers** and select that specific model in your dataset configuration, as the cloud API requires a valid model name rather than the generated `paddleocr-from-env` instance handle.\n*   **Via UI:**\n*   Navigate to **Model providers** page\n*   Add a new OCR model with factory type \"PaddleOCR\"\n*   Configure the following fields:\n*   **PaddleOCR API URL**: The API base URL, such as `https://paddleocr.aistudio-app.com/api`, without the `/v2/ocr/jobs` suffix\n*   **AI Studio Access Token**: Your access token for the PaddleOCR API\n*   Select or add the model you want to use (such as `PaddleOCR-VL-1.6` or `PP-StructureV3`)\n**Step 2: Usage in Dataset Configuration**\n*   In your dataset's **Configuration** page, find the **Ingestion pipeline** section\n*   If using built-in chunking methods that support PDF parsing, select **PaddleOCR** from the **PDF parser** dropdown\n*   If using custom ingestion pipeline, select **PaddleOCR** in the **Parser** component\n*   When configuring the asynchronous **PaddleOCR model provider** through `PADDLEOCR_API_URL` or the **Model providers** page, use an API base URL that includes `/api`, such as `https://paddleocr.aistudio-app.com/api`, but does not include `/v2/ocr/jobs`.\nThe provider appends `/v2/ocr/jobs`.\n*   When configuring the PDF parser directly with `paddleocr_base_url` in a custom Parser component or `PADDLEOCR_BASE_URL` in the environment, use the service origin without `/api`, such as `https://paddleocr.aistudio-app.com`.\nThe direct parser appends `/api/v2/ocr/jobs`.\n*   Access tokens can be obtained from the [AI Studio platform](https://aistudio.baidu.com/account/accessToken).\n*   This method requires internet connectivity to reach the official PaddleOCR API."
+  },
+  {
+    "chunk_id": "faq#0052",
+    "doc_id": "faq",
+    "title_path": "Usage > How do I use PaddleOCR for document parsing? > 2. Using a self-hosted PaddleOCR service",
+    "n_tokens": 335,
+    "text": "#### 2.\nUsing a self-hosted PaddleOCR service\nFor a synchronous self-hosted PaddleOCR service, add the **PaddleOCR.local** provider and configure its base URL.\nThe current Go provider appends `/layout-parsing` to that URL.\nA self-hosted service that implements the asynchronous PaddleOCR Job API can instead use the regular **PaddleOCR** provider described above.\n**Step 1: Deploy PaddleOCR Service**\nProvide a PaddleOCR service reachable from the RAGFlow container.\nFor a synchronous `PaddleOCR.local` service running on the Docker host, an example base URL is:\n`http://host.docker.internal:8080`\nEnter the base URL without the `/layout-parsing` suffix because the Go provider appends it when sending the request.\n**Step 2: Configure RAGFlow**\n*   **Via UI:**\n*   Navigate to **Model providers** page\n*   Add a new OCR model with factory type **PaddleOCR.local**\n*   Configure the following fields:\n*   **PaddleOCR API URL**: The base URL of your self-hosted service\n*   **AI Studio Access Token**: Set a bearer token if your service requires one; otherwise leave it empty\n**Step 3: Usage in Dataset Configuration**\n*   In your dataset's **Configuration** page, find the **Ingestion pipeline** section\n*   If using built-in chunking methods that support PDF parsing, select **PaddleOCR** from the **PDF parser** dropdown\n*   If using custom ingestion pipeline, select **PaddleOCR** in the **Parser** component"
+  },
+  {
+    "chunk_id": "faq#0053",
+    "doc_id": "faq",
+    "title_path": "Usage > How do I use PaddleOCR for document parsing? > Asynchronous PaddleOCR environment variable summary",
+    "n_tokens": 213,
+    "text": "#### Asynchronous PaddleOCR environment variable summary\n| Environment Variable | Description | Default | Required |\n| --- | --- | --- | --- |\n| `PADDLEOCR_API_URL` | Asynchronous model-provider base URL, including `/api` but without `/v2/ocr/jobs` | _unset_ | Yes, when configuring the model provider through environment variables |\n| `PADDLEOCR_BASE_URL` | Direct PDF-parser service origin, without `/api/v2/ocr/jobs` | _unset_ | Yes, when configuring the parser directly through environment variables |\n| `PADDLEOCR_ACCESS_TOKEN` | Bearer token for the PaddleOCR service | _unset_ | When the service requires authentication |\n`PADDLEOCR_API_URL` configures and auto-provisions the asynchronous **PaddleOCR** model provider.\n`PADDLEOCR_BASE_URL` is the fallback used by the direct PDF parser.\nThese variables are not required when configuring a provider through the UI and do not select **PaddleOCR.local**."
+  },
+  {
+    "chunk_id": "faq#0054",
+    "doc_id": "faq",
+    "title_path": "Usage > How do I use PaddleOCR for document parsing? > PaddleOCR parsing timeout",
+    "n_tokens": 225,
+    "text": "#### PaddleOCR parsing timeout\n| Environment Variable | Description | Default | Example |\n| --- | --- | --- | --- |\n| `PADDLEOCR_TIMEOUT` | Timeout for one PaddleOCR PDF parsing request | `1200` (20m) | `PADDLEOCR_TIMEOUT=3600` |\nSet `PADDLEOCR_TIMEOUT` (seconds or duration string like `1h`) when large documents or a slow PaddleOCR service fail with `Task timed out.` after 20 minutes.\nIt applies to both the **PaddleOCR** and **PaddleOCR.local** providers.\nIn a custom Parser component, `paddleocr_timeout` or `paddleocr_timeout_seconds` in the parser setup overrides it.\nConfigured values are clamped within 1s to 24h; unset or invalid values keep the 20-minute default.\nA synchronous **PaddleOCR.local** service returns its response only when parsing is done.\nWhen a PaddleOCR timeout is configured, that timeout alone bounds the request and `LLM_HTTP_RESPONSE_HEADER_TIMEOUT` does not apply to it."
+  },
+  {
+    "chunk_id": "faq#0055",
+    "doc_id": "faq",
+    "title_path": "Usage > How do I use Ollama with RAGFlow for local LLM inference?",
+    "n_tokens": 299,
+    "text": "### How do I use Ollama with RAGFlow for local LLM inference?\nRAGFlow supports Ollama as a local model provider for private, offline inference.\n**Step 1: Start Ollama and pull a model**\nStart Ollama in one terminal:\n`export OLLAMA_HOST=0.0.0.0ollama serve`\nBinding Ollama to `0.0.0.0` makes it reachable on every network interface.\nDo not expose this port directly to the public internet; restrict access with a firewall or private network.\nWhile the service is running, pull the model in another terminal:\n`ollama pull llama3`\n**Step 2: Add Ollama in RAGFlow**\n1.\nGo to **Settings**>**Model providers**>**Ollama**.\n2.\nSet the Base URL to `http://host.docker.internal:11434` for the provided Go Compose deployment, or `http://localhost:11434` when RAGFlow and Ollama run directly on the same host.\nIf you use a different container setup, use an address resolvable and reachable from the RAGFlow container.\n3.\nEnter the model name (e.g., `llama3`) and click **Save**.\n**Step 3: Use Ollama in your assistant**\n*   Open an assistant's **Configuration** page and select the Ollama model under **Chat model**."
+  },
+  {
+    "chunk_id": "body#0000",
+    "doc_id": "body",
+    "title_path": "",
+    "n_tokens": 289,
+    "text": "AI coding agents\nUse the official FastAPI skill for your installed version.\nInstall it from your project directory:\n```\nuvx library-skills\n```\nSee [Develop with AI](https://fastapi.tiangolo.com/ai-development/).\nWhen you need to send data from a client (let's say, a browser) to your API, you send it as a **request body**.\nA **request** body is data sent by the client to your API.\nA **response** body is the data your API sends to the client.\nYour API almost always has to send a **response** body.\nBut clients don't necessarily need to send **request bodies** all the time, sometimes they only request a path, maybe with some query parameters, but don't send a body.\nTo declare a **request** body, you use [Pydantic](https://pydantic.dev/docs/) models with all their power and benefits.\nTo send data, you should use one of: `POST` (the most common), `PUT`, `DELETE` or `PATCH`.\nSending a body with a `GET` request has an undefined behavior in the specifications, nevertheless, it is supported by FastAPI, only for very complex/extreme use cases.\nAs it is discouraged, the interactive docs with Swagger UI won't show the documentation for the body when using `GET`, and proxies in the middle might not support it."
+  },
+  {
+    "chunk_id": "body#0001",
+    "doc_id": "body",
+    "title_path": "Import Pydantic's `BaseModel`[¶](https://fastapi.tiangolo.com/tutorial/body/#import-pydantics-basemodel \"Permanent link\")",
+    "n_tokens": 119,
+    "text": "## Import Pydantic's `BaseModel`[¶](https://fastapi.tiangolo.com/tutorial/body/#import-pydantics-basemodel \"Permanent link\")\nFirst, you need to import `BaseModel` from `pydantic`:\n```\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\nclass Item(BaseModel):\nname: str\ndescription: str | None = None\nprice: float\ntax: float | None = None\napp = FastAPI()\n@app.post(\"/items/\")\nasync def create_item(item: Item):\nreturn item\n```"
+  },
+  {
+    "chunk_id": "body#0002",
+    "doc_id": "body",
+    "title_path": "Create your data model[¶](https://fastapi.tiangolo.com/tutorial/body/#create-your-data-model \"Permanent link\")",
+    "n_tokens": 263,
+    "text": "## Create your data model[¶](https://fastapi.tiangolo.com/tutorial/body/#create-your-data-model \"Permanent link\")\nThen you declare your data model as a class that inherits from `BaseModel`.\nUse standard Python types for all the attributes:\n```\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\nclass Item(BaseModel):\nname: str\ndescription: str | None = None\nprice: float\ntax: float | None = None\napp = FastAPI()\n@app.post(\"/items/\")\nasync def create_item(item: Item):\nreturn item\n```\nThe same as when declaring query parameters, when a model attribute has a default value, it is not required.\nOtherwise, it is required.\nUse `None` to make it just optional.\nFor example, this model above declares a JSON \"`object`\" (or Python `dict`) like:\n```\n{\n\"name\": \"Foo\",\n\"description\": \"An optional description\",\n\"price\": 45.2,\n\"tax\": 3.5\n}\n```\n...as `description` and `tax` are optional (with a default value of `None`), this JSON \"`object`\" would also be valid:\n```\n{\n\"name\": \"Foo\",\n\"price\": 45.2\n}\n```"
+  },
+  {
+    "chunk_id": "body#0003",
+    "doc_id": "body",
+    "title_path": "Declare it as a parameter[¶](https://fastapi.tiangolo.com/tutorial/body/#declare-it-as-a-parameter \"Permanent link\")",
+    "n_tokens": 132,
+    "text": "## Declare it as a parameter[¶](https://fastapi.tiangolo.com/tutorial/body/#declare-it-as-a-parameter \"Permanent link\")\nTo add it to your _path operation_, declare it the same way you declared path and query parameters:\n```\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\nclass Item(BaseModel):\nname: str\ndescription: str | None = None\nprice: float\ntax: float | None = None\napp = FastAPI()\n@app.post(\"/items/\")\nasync def create_item(item: Item):\nreturn item\n```\n...and declare its type as the model you created, `Item`."
+  },
+  {
+    "chunk_id": "body#0004",
+    "doc_id": "body",
+    "title_path": "Results[¶](https://fastapi.tiangolo.com/tutorial/body/#results \"Permanent link\")",
+    "n_tokens": 197,
+    "text": "## Results[¶](https://fastapi.tiangolo.com/tutorial/body/#results \"Permanent link\")\nWith just that Python type declaration, **FastAPI** will:\n*   Read the body of the request as JSON.\n*   Convert the corresponding types (if needed).\n*   Validate the data.\n*   If the data is invalid, it will return a nice and clear error, indicating exactly where and what was the incorrect data.\n*   Give you the received data in the parameter `item`.\n*   As you declared it in the function to be of type `Item`, you will also have all the editor support (completion, etc) for all of the attributes and their types.\n*   Generate [JSON Schema](https://json-schema.org/) definitions for your model, you can also use them anywhere else you like if it makes sense for your project.\n*   Those schemas will be part of the generated OpenAPI schema, and used by the automatic documentation UIs."
+  },
+  {
+    "chunk_id": "body#0005",
+    "doc_id": "body",
+    "title_path": "Automatic docs[¶](https://fastapi.tiangolo.com/tutorial/body/#automatic-docs \"Permanent link\")",
+    "n_tokens": 110,
+    "text": "## Automatic docs[¶](https://fastapi.tiangolo.com/tutorial/body/#automatic-docs \"Permanent link\")\nThe JSON Schemas of your models will be part of your OpenAPI generated schema, and will be shown in the interactive API docs:\n![Image 1](https://fastapi.tiangolo.com/img/tutorial/body/image01.png)\nAnd will also be used in the API docs inside each _path operation_ that needs them:\n![Image 2](https://fastapi.tiangolo.com/img/tutorial/body/image02.png)"
+  },
+  {
+    "chunk_id": "body#0006",
+    "doc_id": "body",
+    "title_path": "Editor support[¶](https://fastapi.tiangolo.com/tutorial/body/#editor-support \"Permanent link\")",
+    "n_tokens": 293,
+    "text": "## Editor support[¶](https://fastapi.tiangolo.com/tutorial/body/#editor-support \"Permanent link\")\nIn your editor, inside your function you will get type hints and completion everywhere (this wouldn't happen if you received a `dict` instead of a Pydantic model):\n![Image 3](https://fastapi.tiangolo.com/img/tutorial/body/image03.png)\nYou also get error checks for incorrect type operations:\n![Image 4](https://fastapi.tiangolo.com/img/tutorial/body/image04.png)\nThis is not by chance, the whole framework was built around that design.\nAnd it was thoroughly tested at the design phase, before any implementation, to ensure it would work with all the editors.\nThere were even some changes to Pydantic itself to support this.\nBut you would get the same editor support with [PyCharm](https://www.jetbrains.com/pycharm/) and most of the other Python editors:\n![Image 5](https://fastapi.tiangolo.com/img/tutorial/body/image05.png)\nIf you use [PyCharm](https://www.jetbrains.com/pycharm/) as your editor, you can use the [Pydantic PyCharm Plugin](https://github.com/koxudaxi/pydantic-pycharm-plugin/).\nIt improves editor support for Pydantic models, with:\n*   auto-completion\n*   type checks\n*   refactoring\n*   inspections"
+  },
+  {
+    "chunk_id": "body#0007",
+    "doc_id": "body",
+    "title_path": "Use the model[¶](https://fastapi.tiangolo.com/tutorial/body/#use-the-model \"Permanent link\")",
+    "n_tokens": 146,
+    "text": "## Use the model[¶](https://fastapi.tiangolo.com/tutorial/body/#use-the-model \"Permanent link\")\nInside of the function, you can access all the attributes of the model object directly:\n```\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\nclass Item(BaseModel):\nname: str\ndescription: str | None = None\nprice: float\ntax: float | None = None\napp = FastAPI()\n@app.post(\"/items/\")\nasync def create_item(item: Item):\nitem_dict = item.model_dump()\nif item.tax is not None:\nprice_with_tax = item.price + item.tax\nitem_dict.update({\"price_with_tax\": price_with_tax})\nreturn item_dict\n```"
+  },
+  {
+    "chunk_id": "body#0008",
+    "doc_id": "body",
+    "title_path": "Request body + path parameters[¶](https://fastapi.tiangolo.com/tutorial/body/#request-body-path-parameters \"Permanent link\")",
+    "n_tokens": 172,
+    "text": "## Request body + path parameters[¶](https://fastapi.tiangolo.com/tutorial/body/#request-body-path-parameters \"Permanent link\")\nYou can declare path parameters and request body at the same time.\n**FastAPI** will recognize that the function parameters that match path parameters should be **taken from the path**, and that function parameters that are declared to be Pydantic models should be **taken from the request body**.\n```\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\nclass Item(BaseModel):\nname: str\ndescription: str | None = None\nprice: float\ntax: float | None = None\napp = FastAPI()\n@app.put(\"/items/{item_id}\")\nasync def update_item(item_id: int, item: Item):\nreturn {\"item_id\": item_id, **item.model_dump()}\n```"
+  },
+  {
+    "chunk_id": "body#0009",
+    "doc_id": "body",
+    "title_path": "Request body + path + query parameters[¶](https://fastapi.tiangolo.com/tutorial/body/#request-body-path-query-parameters \"Permanent link\")",
+    "n_tokens": 361,
+    "text": "## Request body + path + query parameters[¶](https://fastapi.tiangolo.com/tutorial/body/#request-body-path-query-parameters \"Permanent link\")\nYou can also declare **body**, **path** and **query** parameters, all at the same time.\n**FastAPI** will recognize each of them and take the data from the correct place.\n```\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\nclass Item(BaseModel):\nname: str\ndescription: str | None = None\nprice: float\ntax: float | None = None\napp = FastAPI()\n@app.put(\"/items/{item_id}\")\nasync def update_item(item_id: int, item: Item, q: str | None = None):\nresult = {\"item_id\": item_id, **item.model_dump()}\nif q:\nresult.update({\"q\": q})\nreturn result\n```\nThe function parameters will be recognized as follows:\n*   If the parameter is also declared in the **path**, it will be used as a path parameter.\n*   If the parameter is of a **singular type** (like `int`, `float`, `str`, `bool`, etc) it will be interpreted as a **query** parameter.\n*   If the parameter is declared to be of the type of a **Pydantic model**, it will be interpreted as a request **body**.\nFastAPI will know that the value of `q` is not required because of the default value `= None`.\nThe `str | None` is not used by FastAPI to determine that the value is not required, it will know it's not required because it has a default value of `= None`.\nBut adding the type annotations will allow your editor to give you better support and detect errors."
+  },
+  {
+    "chunk_id": "body#0010",
+    "doc_id": "body",
+    "title_path": "Without Pydantic[¶](https://fastapi.tiangolo.com/tutorial/body/#without-pydantic \"Permanent link\")",
+    "n_tokens": 83,
+    "text": "## Without Pydantic[¶](https://fastapi.tiangolo.com/tutorial/body/#without-pydantic \"Permanent link\")\nIf you don't want to use Pydantic models, you can also use **Body** parameters.\nSee the docs for [Body - Multiple Parameters: Singular values in body](https://fastapi.tiangolo.com/tutorial/body-multiple-params/#singular-values-in-body)."
+  },
+  {
+    "chunk_id": "dependencies#0000",
+    "doc_id": "dependencies",
+    "title_path": "依赖项[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#dependencies \"Permanent link\")",
+    "n_tokens": 288,
+    "text": "## 依赖项[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#dependencies \"Permanent link\")\nAI 编程智能体\n使用与你安装的版本对应的官方 FastAPI 技能。\n在你的项目目录中安装：\n```\nuvx library-skills\n```\n参阅 [使用 AI 开发](https://fastapi.tiangolo.com/zh/ai-development/)。\n🌐 由 AI 与人类协作翻译\n本翻译由人类引导的 AI 生成。\n🤝\n可能存在误解原意或不够自然等问题。\n🤖\n你可以通过[帮助我们更好地引导 AI LLM](https://fastapi.tiangolo.com/zh/contributing/#translations)来改进此翻译。\n[英文版本](https://fastapi.tiangolo.com/tutorial/dependencies/)\n**FastAPI** 提供了简单直观但功能强大的**依赖注入**系统。\n它被设计得非常易用，能让任何开发者都能轻松把其他组件与 **FastAPI** 集成。"
+  },
+  {
+    "chunk_id": "dependencies#0001",
+    "doc_id": "dependencies",
+    "title_path": "什么是「依赖注入」[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#what-is-dependency-injection \"Permanent link\")",
+    "n_tokens": 230,
+    "text": "## 什么是「依赖注入」[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#what-is-dependency-injection \"Permanent link\")\n在编程中，**「依赖注入」**指的是，你的代码（本文中为 _路径操作函数_）声明其运行所需并要使用的东西：“依赖”。\n然后，由该系统（本文中为 **FastAPI**）负责执行所有必要的逻辑，为你的代码提供这些所需的依赖（“注入”依赖）。\n当你需要以下内容时，这非常有用：\n*   共享业务逻辑（同一段代码逻辑反复复用）\n*   共享数据库连接\n*   实施安全、认证、角色权限等要求\n*   以及更多其他内容...\n同时尽量减少代码重复。"
+  },
+  {
+    "chunk_id": "dependencies#0002",
+    "doc_id": "dependencies",
+    "title_path": "第一步[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#first-steps \"Permanent link\")",
+    "n_tokens": 82,
+    "text": "## 第一步[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#first-steps \"Permanent link\")\n先来看一个非常简单的例子。\n它现在简单到几乎没什么用。\n但这样我们就可以专注于**依赖注入**系统是如何工作的。"
+  },
+  {
+    "chunk_id": "dependencies#0003",
+    "doc_id": "dependencies",
+    "title_path": "第一步[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#first-steps \"Permanent link\") > 创建依赖项，或“dependable”[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#create-a-dependency-or-dependable \"Permanent link\")",
+    "n_tokens": 599,
+    "text": "### 创建依赖项，或“dependable”[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#create-a-dependency-or-dependable \"Permanent link\")\n首先关注依赖项。\n它只是一个函数，且可以接收与 _路径操作函数_ 相同的所有参数：\n```\nfrom typing import Annotated\nfrom fastapi import Depends, FastAPI\napp = FastAPI()\nasync def common_parameters(q: str | None = None, skip: int = 0, limit: int = 100):\nreturn {\"q\": q, \"skip\": skip, \"limit\": limit}\n@app.get(\"/items/\")\nasync def read_items(commons: Annotated[dict, Depends(common_parameters)]):\nreturn commons\n@app.get(\"/users/\")\nasync def read_users(commons: Annotated[dict, Depends(common_parameters)]):\nreturn commons\n```\n🤓 Other versions and variants\nPrefer to use the `Annotated` version if possible.\n```\nfrom fastapi import Depends, FastAPI\napp = FastAPI()\nasync def common_parameters(q: str | None = None, skip: int = 0, limit: int = 100):\nreturn {\"q\": q, \"skip\": skip, \"limit\": limit}\n@app.get(\"/items/\")\nasync def read_items(commons: dict = Depends(common_parameters)):\nreturn commons\n@app.get(\"/users/\")\nasync def read_users(commons: dict = Depends(common_parameters)):\nreturn commons\n```\n大功告成。\n**2 行**。\n它的形式和结构与所有 _路径操作函数_ 相同。\n你可以把它当作没有“装饰器”（没有 `@app.get(\"/some-path\")`）的 _路径操作函数_。\n而且它可以返回任何你想要的内容。\n本例中的依赖项预期接收：\n*   类型为 `str` 的可选查询参数 `q`\n*   类型为 `int` 的可选查询参数 `skip`，默认值 `0`\n*   类型为 `int` 的可选查询参数 `limit`，默认值 `100`\n然后它只需返回一个包含这些值的 `dict`。\n注意\nFastAPI 在 0.95.0 版本中新增了对 `Annotated` 的支持（并开始推荐使用）。\n如果你的版本较旧，尝试使用 `Annotated` 会报错。\n在使用 `Annotated` 之前，请确保[升级 FastAPI 版本](https://fastapi.tiangolo.com/zh/deployment/versions/#upgrading-the-fastapi-versions)到至少 0.95.1。"
+  },
+  {
+    "chunk_id": "dependencies#0004",
+    "doc_id": "dependencies",
+    "title_path": "第一步[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#first-steps \"Permanent link\") > 导入 `Depends`[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#import-depends \"Permanent link\")",
+    "n_tokens": 271,
+    "text": "### 导入 `Depends`[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#import-depends \"Permanent link\")\n```\nfrom typing import Annotated\nfrom fastapi import Depends, FastAPI\napp = FastAPI()\nasync def common_parameters(q: str | None = None, skip: int = 0, limit: int = 100):\nreturn {\"q\": q, \"skip\": skip, \"limit\": limit}\n@app.get(\"/items/\")\nasync def read_items(commons: Annotated[dict, Depends(common_parameters)]):\nreturn commons\n@app.get(\"/users/\")\nasync def read_users(commons: Annotated[dict, Depends(common_parameters)]):\nreturn commons\n```\n🤓 Other versions and variants\nPrefer to use the `Annotated` version if possible.\n```\nfrom fastapi import Depends, FastAPI\napp = FastAPI()\nasync def common_parameters(q: str | None = None, skip: int = 0, limit: int = 100):\nreturn {\"q\": q, \"skip\": skip, \"limit\": limit}\n@app.get(\"/items/\")\nasync def read_items(commons: dict = Depends(common_parameters)):\nreturn commons\n@app.get(\"/users/\")\nasync def read_users(commons: dict = Depends(common_parameters)):\nreturn commons\n```"
+  },
+  {
+    "chunk_id": "dependencies#0005",
+    "doc_id": "dependencies",
+    "title_path": "第一步[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#first-steps \"Permanent link\") > 在“dependant”中声明依赖项[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#declare-the-dependency-in-the-dependant \"Permanent link\")",
+    "n_tokens": 1017,
+    "text": "### 在“dependant”中声明依赖项[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#declare-the-dependency-in-the-dependant \"Permanent link\")\n与在 _路径操作函数_ 的参数中使用 `Body`、`Query` 等相同，给参数使用 `Depends` 来声明一个新的依赖项：\n```\nfrom typing import Annotated\nfrom fastapi import Depends, FastAPI\napp = FastAPI()\nasync def common_parameters(q: str | None = None, skip: int = 0, limit: int = 100):\nreturn {\"q\": q, \"skip\": skip, \"limit\": limit}\n@app.get(\"/items/\")\nasync def read_items(commons: Annotated[dict, Depends(common_parameters)]):\nreturn commons\n@app.get(\"/users/\")\nasync def read_users(commons: Annotated[dict, Depends(common_parameters)]):\nreturn commons\n```\n🤓 Other versions and variants\nPrefer to use the `Annotated` version if possible.\n```\nfrom fastapi import Depends, FastAPI\napp = FastAPI()\nasync def common_parameters(q: str | None = None, skip: int = 0, limit: int = 100):\nreturn {\"q\": q, \"skip\": skip, \"limit\": limit}\n@app.get(\"/items/\")\nasync def read_items(commons: dict = Depends(common_parameters)):\nreturn commons\n@app.get(\"/users/\")\nasync def read_users(commons: dict = Depends(common_parameters)):\nreturn commons\n```\n虽然你在函数参数中使用 `Depends` 的方式与 `Body`、`Query` 等相同，但 `Depends` 的工作方式略有不同。\n这里只能给 `Depends` 传入一个参数。\n这个参数必须是类似函数的可调用对象。\n你不需要直接调用它（不要在末尾加括号），只需将其作为参数传给 `Depends()`。\n该函数接收的参数与 _路径操作函数_ 的参数相同。\n提示\n下一章会介绍除了函数之外，还有哪些“东西”可以用作依赖项。\n接收到新的请求时，**FastAPI** 会负责：\n*   用正确的参数调用你的依赖项（“dependable”）函数\n*   获取函数返回的结果\n*   将该结果赋值给你的 _路径操作函数_ 中的参数\n这样，你只需编写一次共享代码，**FastAPI** 会在你的 _路径操作_ 中为你调用它。\n提示\n注意，无需创建专门的类并传给 **FastAPI** 去“注册”之类的操作。\n只要把它传给 `Depends`，**FastAPI** 就知道该怎么做了。\n在上面的示例中，你会发现这里有一点点**代码重复**。\n当你需要使用 `common_parameters()` 这个依赖时，你必须写出完整的带类型注解和 `Depends()` 的参数：\n```\ncommons: Annotated[dict, Depends(common_parameters)]\n```\n但因为我们使用了 `Annotated`，可以把这个 `Annotated` 的值存到一个变量里，在多个地方复用：\n```\nfrom typing import Annotated\nfrom fastapi import Depends, FastAPI\napp = FastAPI()\nasync def common_parameters(q: str | None = None, skip: int = 0, limit: int = 100):\nreturn {\"q\": q, \"skip\": skip, \"limit\": limit}\nCommonsDep = Annotated[dict, Depends(common_parameters)]\n@app.get(\"/items/\")\nasync def read_items(commons: CommonsDep):\nreturn commons\n@app.get(\"/users/\")\nasync def read_users(commons: CommonsDep):\nreturn commons\n```\n提示\n这只是标准的 Python，叫做“类型别名”，并不是 **FastAPI** 特有的。\n但因为 **FastAPI** 基于 Python 标准（包括 `Annotated`），你就可以在代码里使用这个技巧。\n😎\n这些依赖会照常工作，而**最棒的是**，**类型信息会被保留**，这意味着你的编辑器依然能提供**自动补全**、**行内报错**等。"
+  },
+  {
+    "chunk_id": "dependencies#0006",
+    "doc_id": "dependencies",
+    "title_path": "第一步[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#first-steps \"Permanent link\") > 在“dependant”中声明依赖项[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#declare-the-dependency-in-the-dependant \"Permanent link\")",
+    "n_tokens": 165,
+    "text": "但因为 **FastAPI** 基于 Python 标准（包括 `Annotated`），你就可以在代码里使用这个技巧。\n😎\n这些依赖会照常工作，而**最棒的是**，**类型信息会被保留**，这意味着你的编辑器依然能提供**自动补全**、**行内报错**等。\n同样适用于 `mypy` 等其他工具。\n当你在**大型代码库**中，在**很多 _路径操作_**里反复使用**相同的依赖**时，这会特别有用。"
+  },
+  {
+    "chunk_id": "dependencies#0007",
+    "doc_id": "dependencies",
+    "title_path": "要不要使用 `async`？[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#to-async-or-not-to-async \"Permanent link\")",
+    "n_tokens": 243,
+    "text": "## 要不要使用 `async`？\n[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#to-async-or-not-to-async \"Permanent link\")\n由于依赖项也会由 **FastAPI** 调用（与 _路径操作函数_ 相同），因此定义函数时同样的规则也适用。\n你可以使用 `async def` 或普通的 `def`。\n你可以在普通的 `def`_路径操作函数_ 中声明 `async def` 的依赖项；也可以在异步的 `async def`_路径操作函数_ 中声明普通的 `def` 依赖项，等等。\n都没关系，**FastAPI** 知道该怎么处理。\n注意\n如果不了解异步，请参阅文档中关于 `async` 和 `await` 的章节：[异步：_“着急了？\n”_](https://fastapi.tiangolo.com/zh/async/#in-a-hurry)。"
+  },
+  {
+    "chunk_id": "dependencies#0008",
+    "doc_id": "dependencies",
+    "title_path": "与 OpenAPI 集成[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#integrated-with-openapi \"Permanent link\")",
+    "n_tokens": 118,
+    "text": "## 与 OpenAPI 集成[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#integrated-with-openapi \"Permanent link\")\n依赖项及子依赖项中声明的所有请求、验证和需求都会集成到同一个 OpenAPI 模式中。\n因此，交互式文档中也会包含这些依赖项的所有信息：\n![Image 1](https://fastapi.tiangolo.com/img/tutorial/dependencies/image01.png)"
+  },
+  {
+    "chunk_id": "dependencies#0009",
+    "doc_id": "dependencies",
+    "title_path": "簡单用法[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#simple-usage \"Permanent link\")",
+    "n_tokens": 452,
+    "text": "## 簡单用法[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#simple-usage \"Permanent link\")\n观察一下就会发现，只要 _路径_ 和 _操作_ 匹配，就会使用声明的 _路径操作函数_。\n随后，**FastAPI** 会用正确的参数调用该函数，并从请求中提取数据。\n事实上，所有（或大多数）Web 框架的工作方式都是这样的。\n你从不会直接调用这些函数。\n它们由你的框架（此处为 **FastAPI**）调用。\n通过依赖注入系统，你还可以告诉 **FastAPI**，你的 _路径操作函数_ 还“依赖”某些应在 _路径操作函数_ 之前执行的内容，**FastAPI** 会负责执行它并“注入”结果。\n“依赖注入”的其他常见术语包括：\n*   资源（resources）\n*   提供方（providers）\n*   服务（services）\n*   可注入（injectables）\n*   组件（components）\n可以使用**依赖注入**系统构建集成和“插件”。\n但实际上，根本**不需要创建“插件”**，因为通过依赖项可以声明无限多的集成与交互，使其可用于 _路径操作函数_。\n依赖项可以用非常简单直观的方式创建，你只需导入所需的 Python 包，用 _字面意义上的_ 几行代码就能把它们与你的 API 函数集成起来。\n在接下来的章节中，你会看到关于关系型数据库、NoSQL 数据库、安全等方面的示例。"
+  },
+  {
+    "chunk_id": "dependencies#0010",
+    "doc_id": "dependencies",
+    "title_path": "**FastAPI** 兼容性[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#fastapi-compatibility \"Permanent link\")",
+    "n_tokens": 127,
+    "text": "## **FastAPI** 兼容性[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#fastapi-compatibility \"Permanent link\")\n依赖注入系统的简洁让 **FastAPI** 能与以下内容兼容：\n*   各类关系型数据库\n*   NoSQL 数据库\n*   外部包\n*   外部 API\n*   认证与授权系统\n*   API 使用监控系统\n*   响应数据注入系统\n*   等等..."
+  },
+  {
+    "chunk_id": "dependencies#0011",
+    "doc_id": "dependencies",
+    "title_path": "简单而强大[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#simple-and-powerful \"Permanent link\")",
+    "n_tokens": 239,
+    "text": "## 简单而强大[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#simple-and-powerful \"Permanent link\")\n虽然**层级式依赖注入系统**的定义与使用非常简单，但它依然非常强大。\n你可以定义依赖其他依赖项的依赖项。\n最终会构建出一个依赖项的层级树，**依赖注入**系统会处理所有这些依赖（及其子依赖），并在每一步提供（注入）相应的结果。\n例如，假设你有 4 个 API 路径操作（_端点_）：\n*   `/items/public/`\n*   `/items/private/`\n*   `/users/{user_id}/activate`\n*   `/items/pro/`\n你可以仅通过依赖项及其子依赖项为它们添加不同的权限要求："
+  },
+  {
+    "chunk_id": "dependencies#0012",
+    "doc_id": "dependencies",
+    "title_path": "与 **OpenAPI** 集成[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#integrated-with-openapi_1 \"Permanent link\")",
+    "n_tokens": 111,
+    "text": "## 与 **OpenAPI** 集成[¶](https://fastapi.tiangolo.com/zh/tutorial/dependencies/#integrated-with-openapi_1 \"Permanent link\")\n在声明需求的同时，所有这些依赖项也会为你的 _路径操作_ 添加参数、验证等内容。\n**FastAPI** 会负责把这些全部添加到 OpenAPI 模式中，以便它们显示在交互式文档系统里。"
+  },
+  {
+    "chunk_id": "handling-errors#0000",
+    "doc_id": "handling-errors",
+    "title_path": "处理错误[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#handling-errors \"Permanent link\")",
+    "n_tokens": 463,
+    "text": "## 处理错误[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#handling-errors \"Permanent link\")\nAI 编程智能体\n使用与你安装的版本对应的官方 FastAPI 技能。\n在你的项目目录中安装：\n```\nuvx library-skills\n```\n参阅 [使用 AI 开发](https://fastapi.tiangolo.com/zh/ai-development/)。\n🌐 由 AI 与人类协作翻译\n本翻译由人类引导的 AI 生成。\n🤝\n可能存在误解原意或不够自然等问题。\n🤖\n你可以通过[帮助我们更好地引导 AI LLM](https://fastapi.tiangolo.com/zh/contributing/#translations)来改进此翻译。\n[英文版本](https://fastapi.tiangolo.com/tutorial/handling-errors/)\n某些情况下，需要向使用你的 API 的客户端返回错误提示。\n这里所谓的客户端包括前端浏览器、他人的代码、物联网设备等。\n你可能需要告诉客户端：\n*   客户端没有执行该操作的权限\n*   客户端没有访问该资源的权限\n*   客户端要访问的项目不存在\n*   等等\n遇到这些情况时，通常要返回 **400** 范围内（400 至 499）的 **HTTP 状态码**。\n这与 200 HTTP 状态码（200 至 299）类似。\n那些“200”状态码表示请求在某种程度上“成功”。\n而 400 范围内的状态码表示客户端发生了错误。\n大家都知道**「404 Not Found」**错误，还有调侃这个错误的笑话吧？"
+  },
+  {
+    "chunk_id": "handling-errors#0001",
+    "doc_id": "handling-errors",
+    "title_path": "使用 `HTTPException`[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#use-httpexception \"Permanent link\")",
+    "n_tokens": 52,
+    "text": "## 使用 `HTTPException`[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#use-httpexception \"Permanent link\")\n向客户端返回 HTTP 错误响应，可以使用 `HTTPException`。"
+  },
+  {
+    "chunk_id": "handling-errors#0002",
+    "doc_id": "handling-errors",
+    "title_path": "使用 `HTTPException`[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#use-httpexception \"Permanent link\") > 导入 `HTTPException`[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#import-httpexception \"Permanent link\")",
+    "n_tokens": 109,
+    "text": "### 导入 `HTTPException`[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#import-httpexception \"Permanent link\")\n```\nfrom fastapi import FastAPI, HTTPException\napp = FastAPI()\nitems = {\"foo\": \"The Foo Wrestlers\"}\n@app.get(\"/items/{item_id}\")\nasync def read_item(item_id: str):\nif item_id not in items:\nraise HTTPException(status_code=404, detail=\"Item not found\")\nreturn {\"item\": items[item_id]}\n```"
+  },
+  {
+    "chunk_id": "handling-errors#0003",
+    "doc_id": "handling-errors",
+    "title_path": "使用 `HTTPException`[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#use-httpexception \"Permanent link\") > 在代码中触发 `HTTPException`[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#raise-an-httpexception-in-your-code \"Permanent link\")",
+    "n_tokens": 327,
+    "text": "### 在代码中触发 `HTTPException`[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#raise-an-httpexception-in-your-code \"Permanent link\")\n`HTTPException` 是额外包含了和 API 有关数据的常规 Python 异常。\n因为是 Python 异常，所以不能 `return`，只能 `raise`。\n这也意味着，如果你在 _路径操作函数_ 里调用的某个工具函数内部触发了 `HTTPException`，那么 _路径操作函数_ 中后续的代码将不会继续执行，请求会立刻终止，并把 `HTTPException` 的 HTTP 错误发送给客户端。\n在介绍依赖项与安全的章节中，你可以更直观地看到用 `raise` 异常代替 `return` 值的优势。\n本例中，客户端用不存在的 `ID` 请求 `item` 时，触发状态码为 `404` 的异常：\n```\nfrom fastapi import FastAPI, HTTPException\napp = FastAPI()\nitems = {\"foo\": \"The Foo Wrestlers\"}\n@app.get(\"/items/{item_id}\")\nasync def read_item(item_id: str):\nif item_id not in items:\nraise HTTPException(status_code=404, detail=\"Item not found\")\nreturn {\"item\": items[item_id]}\n```"
+  },
+  {
+    "chunk_id": "handling-errors#0004",
+    "doc_id": "handling-errors",
+    "title_path": "使用 `HTTPException`[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#use-httpexception \"Permanent link\") > 响应结果[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#the-resulting-response \"Permanent link\")",
+    "n_tokens": 407,
+    "text": "### 响应结果[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#the-resulting-response \"Permanent link\")\n请求为 `http://example.com/items/foo`（`item_id` 为 `\"foo\"`）时，客户端会接收到 HTTP 状态码 200 及如下 JSON 响应结果：\n```\n{\n\"item\": \"The Foo Wrestlers\"\n}\n```\n但如果客户端请求 `http://example.com/items/bar`（不存在的 `item_id``\"bar\"`），则会接收到 HTTP 状态码 404（“未找到”错误）及如下 JSON 响应结果：\n```\n{\n\"detail\": \"Item not found\"\n}\n```\n提示\n触发 `HTTPException` 时，可以用参数 `detail` 传递任何能转换为 JSON 的值，不仅限于 `str`。\n还支持传递 `dict`、`list` 等数据结构。\n**FastAPI** 能自动处理这些数据，并将之转换为 JSON。\n有些场景下要为 HTTP 错误添加自定义响应头。\n例如，出于某些类型的安全需要。\n一般情况下你可能不会在代码中直接使用它。\n但在某些高级场景中需要时，你可以添加自定义响应头：\n```\nfrom fastapi import FastAPI, HTTPException\napp = FastAPI()\nitems = {\"foo\": \"The Foo Wrestlers\"}\n@app.get(\"/items-header/{item_id}\")\nasync def read_item_header(item_id: str):\nif item_id not in items:\nraise HTTPException(\nstatus_code=404,\ndetail=\"Item not found\",\nheaders={\"X-Error\": \"There goes my error\"},\n)\nreturn {\"item\": items[item_id]}\n```"
+  },
+  {
+    "chunk_id": "handling-errors#0005",
+    "doc_id": "handling-errors",
+    "title_path": "安装自定义异常处理器[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#install-custom-exception-handlers \"Permanent link\")",
+    "n_tokens": 447,
+    "text": "## 安装自定义异常处理器[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#install-custom-exception-handlers \"Permanent link\")\n可以使用[与 Starlette 相同的异常处理工具](https://starlette.dev/exceptions/)添加自定义异常处理器。\n假设有一个自定义异常 `UnicornException`（你自己或你使用的库可能会 `raise` 它）。\n并且你希望用 FastAPI 在全局处理该异常。\n此时，可以用 `@app.exception_handler()` 添加自定义异常处理器：\n```\nfrom fastapi import FastAPI, Request\nfrom fastapi.responses import JSONResponse\nclass UnicornException(Exception):\ndef __init__(self, name: str):\nself.name = name\napp = FastAPI()\n@app.exception_handler(UnicornException)\nasync def unicorn_exception_handler(request: Request, exc: UnicornException):\nreturn JSONResponse(\nstatus_code=418,\ncontent={\"message\": f\"Oops!\n{exc.name} did something.\nThere goes a rainbow...\"},\n)\n@app.get(\"/unicorns/{name}\")\nasync def read_unicorn(name: str):\nif name == \"yolo\":\nraise UnicornException(name=name)\nreturn {\"unicorn_name\": name}\n```\n这里，请求 `/unicorns/yolo` 时，路径操作会触发 `UnicornException`。\n但该异常将会被 `unicorn_exception_handler` 处理。\n你会收到清晰的错误信息，HTTP 状态码为 `418`，JSON 内容如下：\n```\n{\"message\": \"Oops!\nyolo did something.\nThere goes a rainbow...\"}\n```\n技术细节\n也可以使用 `from starlette.requests import Request` 和 `from starlette.responses import JSONResponse`。\n**FastAPI** 提供了与 `starlette.responses` 相同的 `fastapi.responses` 作为便捷方式，但大多数可用的响应都直接来自 Starlette。\n`Request` 也是如此。"
+  },
+  {
+    "chunk_id": "handling-errors#0006",
+    "doc_id": "handling-errors",
+    "title_path": "覆盖默认异常处理器[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#override-the-default-exception-handlers \"Permanent link\")",
+    "n_tokens": 109,
+    "text": "## 覆盖默认异常处理器[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#override-the-default-exception-handlers \"Permanent link\")\n**FastAPI** 自带了一些默认异常处理器。\n当你触发 `HTTPException`，或者请求中包含无效数据时，这些处理器负责返回默认的 JSON 响应。\n你也可以用自己的处理器覆盖它们。"
+  },
+  {
+    "chunk_id": "handling-errors#0007",
+    "doc_id": "handling-errors",
+    "title_path": "覆盖默认异常处理器[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#override-the-default-exception-handlers \"Permanent link\") > 覆盖请求验证异常[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#override-request-validation-exceptions \"Permanent link\")",
+    "n_tokens": 424,
+    "text": "### 覆盖请求验证异常[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#override-request-validation-exceptions \"Permanent link\")\n请求中包含无效数据时，**FastAPI** 内部会触发 `RequestValidationError`。\n它也内置了该异常的默认处理器。\n要覆盖它，导入 `RequestValidationError`，并用 `@app.exception_handler(RequestValidationError)` 装饰你的异常处理器。\n异常处理器会接收 `Request` 和该异常。\n```\nfrom fastapi import FastAPI, HTTPException\nfrom fastapi.exceptions import RequestValidationError\nfrom fastapi.responses import PlainTextResponse\nfrom starlette.exceptions import HTTPException as StarletteHTTPException\napp = FastAPI()\n@app.exception_handler(StarletteHTTPException)\nasync def http_exception_handler(request, exc):\nreturn PlainTextResponse(str(exc.detail), status_code=exc.status_code)\n@app.exception_handler(RequestValidationError)\nasync def validation_exception_handler(request, exc: RequestValidationError):\nmessage = \"Validation errors:\"\nfor error in exc.errors():\nmessage += f\"\\nField: {error['loc']}, Error: {error['msg']}\"\nreturn PlainTextResponse(message, status_code=400)\n@app.get(\"/items/{item_id}\")\nasync def read_item(item_id: int):\nif item_id == 3:\nraise HTTPException(status_code=418, detail=\"Nope!\nI don't like 3.\")\nreturn {\"item_id\": item_id}\n```\n现在，访问 `/items/foo` 时，默认的 JSON 错误为：\n```\n{\n\"detail\": [\n{\n\"loc\": [\n\"path\",\n\"item_id\"\n],\n\"msg\": \"value is not a valid integer\",\n\"type\": \"type_error.integer\"\n}\n]\n}\n```\n将得到如下文本内容：\n```\nValidation errors:\nField: ('path', 'item_id'), Error: Input should be a valid integer, unable to parse string as an integer\n```"
+  },
+  {
+    "chunk_id": "handling-errors#0008",
+    "doc_id": "handling-errors",
+    "title_path": "覆盖默认异常处理器[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#override-the-default-exception-handlers \"Permanent link\") > 覆盖 `HTTPException` 错误处理器[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#override-the-httpexception-error-handler \"Permanent link\")",
+    "n_tokens": 451,
+    "text": "### 覆盖 `HTTPException` 错误处理器[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#override-the-httpexception-error-handler \"Permanent link\")\n同理，也可以覆盖 `HTTPException` 的处理器。\n例如，只为这些错误返回纯文本响应，而不是 JSON：\n```\nfrom fastapi import FastAPI, HTTPException\nfrom fastapi.exceptions import RequestValidationError\nfrom fastapi.responses import PlainTextResponse\nfrom starlette.exceptions import HTTPException as StarletteHTTPException\napp = FastAPI()\n@app.exception_handler(StarletteHTTPException)\nasync def http_exception_handler(request, exc):\nreturn PlainTextResponse(str(exc.detail), status_code=exc.status_code)\n@app.exception_handler(RequestValidationError)\nasync def validation_exception_handler(request, exc: RequestValidationError):\nmessage = \"Validation errors:\"\nfor error in exc.errors():\nmessage += f\"\\nField: {error['loc']}, Error: {error['msg']}\"\nreturn PlainTextResponse(message, status_code=400)\n@app.get(\"/items/{item_id}\")\nasync def read_item(item_id: int):\nif item_id == 3:\nraise HTTPException(status_code=418, detail=\"Nope!\nI don't like 3.\")\nreturn {\"item_id\": item_id}\n```\n技术细节\n还可以使用 `from starlette.responses import PlainTextResponse`。\n**FastAPI** 提供了与 `starlette.responses` 相同的 `fastapi.responses` 作为便捷方式，但大多数可用的响应都直接来自 Starlette。\n警告\n请注意，`RequestValidationError` 包含发生验证错误的文件名和行号信息，你可以在需要时将其记录到日志中以提供相关信息。\n但这也意味着，如果你只是将其直接转换为字符串并返回，可能会泄露一些关于系统的细节信息。\n因此，这里的代码会提取并分别显示每个错误。"
+  },
+  {
+    "chunk_id": "handling-errors#0009",
+    "doc_id": "handling-errors",
+    "title_path": "覆盖默认异常处理器[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#override-the-default-exception-handlers \"Permanent link\") > 使用 `RequestValidationError` 的请求体[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#use-the-requestvalidationerror-body \"Permanent link\")",
+    "n_tokens": 328,
+    "text": "### 使用 `RequestValidationError` 的请求体[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#use-the-requestvalidationerror-body \"Permanent link\")\n`RequestValidationError` 包含其接收到的带有无效数据的请求体 `body`。\n开发时，你可以用它来记录请求体、调试错误，或返回给用户等。\n```\nfrom fastapi import FastAPI, Request\nfrom fastapi.encoders import jsonable_encoder\nfrom fastapi.exceptions import RequestValidationError\nfrom fastapi.responses import JSONResponse\nfrom pydantic import BaseModel\napp = FastAPI()\n@app.exception_handler(RequestValidationError)\nasync def validation_exception_handler(request: Request, exc: RequestValidationError):\nreturn JSONResponse(\nstatus_code=422,\ncontent=jsonable_encoder({\"detail\": exc.errors(), \"body\": exc.body}),\n)\nclass Item(BaseModel):\ntitle: str\nsize: int\n@app.post(\"/items/\")\nasync def create_item(item: Item):\nreturn item\n```\n现在试着发送一个无效的 `item`，例如：\n```\n{\n\"title\": \"towel\",\n\"size\": \"XL\"\n}\n```\n收到的响应会告诉你数据无效，并包含收到的请求体：\n```\n{\n\"detail\": [\n{\n\"loc\": [\n\"body\",\n\"size\"\n],\n\"msg\": \"value is not a valid integer\",\n\"type\": \"type_error.integer\"\n}\n],\n\"body\": {\n\"title\": \"towel\",\n\"size\": \"XL\"\n}\n}\n```"
+  },
+  {
+    "chunk_id": "handling-errors#0010",
+    "doc_id": "handling-errors",
+    "title_path": "覆盖默认异常处理器[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#override-the-default-exception-handlers \"Permanent link\") > 使用 `RequestValidationError` 的请求体[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#use-the-requestvalidationerror-body \"Permanent link\") > FastAPI 的 `HTTPException` vs Starlette 的 `HTTPException`[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#fastapis-httpexception-vs-starlettes-httpexception \"Permanent link\")",
+    "n_tokens": 307,
+    "text": "#### FastAPI 的 `HTTPException` vs Starlette 的 `HTTPException`[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#fastapis-httpexception-vs-starlettes-httpexception \"Permanent link\")\n**FastAPI** 也提供了自有的 `HTTPException`。\n**FastAPI** 的 `HTTPException` 错误类继承自 Starlette 的 `HTTPException` 错误类。\n它们之间的唯一区别是，**FastAPI** 的 `HTTPException` 在 `detail` 字段中接受任意可转换为 JSON 的数据，而 Starlette 的 `HTTPException` 只接受字符串。\n因此，你可以继续像平常一样在代码中触发 **FastAPI** 的 `HTTPException`。\n但注册异常处理器时，应该注册到来自 Starlette 的 `HTTPException`。\n这样做是为了，当 Starlette 的内部代码、扩展或插件触发 Starlette `HTTPException` 时，你的处理器能够捕获并处理它。\n本例中，为了在同一份代码中同时使用两个 `HTTPException`，将 Starlette 的异常重命名为 `StarletteHTTPException`：\n```\nfrom starlette.exceptions import HTTPException as StarletteHTTPException\n```"
+  },
+  {
+    "chunk_id": "handling-errors#0011",
+    "doc_id": "handling-errors",
+    "title_path": "覆盖默认异常处理器[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#override-the-default-exception-handlers \"Permanent link\") > 复用 **FastAPI** 的异常处理器[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#reuse-fastapis-exception-handlers \"Permanent link\")",
+    "n_tokens": 322,
+    "text": "### 复用 **FastAPI** 的异常处理器[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#reuse-fastapis-exception-handlers \"Permanent link\")\n如果你想在使用该异常的同时使用 **FastAPI** 的相同默认异常处理器，可以从 `fastapi.exception_handlers` 导入并复用这些默认处理器：\n```\nfrom fastapi import FastAPI, HTTPException\nfrom fastapi.exception_handlers import (\nhttp_exception_handler,\nrequest_validation_exception_handler,\n)\nfrom fastapi.exceptions import RequestValidationError\nfrom starlette.exceptions import HTTPException as StarletteHTTPException\napp = FastAPI()\n@app.exception_handler(StarletteHTTPException)\nasync def custom_http_exception_handler(request, exc):\nprint(f\"OMG!\nAn HTTP error!: {repr(exc)}\")\nreturn await http_exception_handler(request, exc)\n@app.exception_handler(RequestValidationError)\nasync def validation_exception_handler(request, exc):\nprint(f\"OMG!\nThe client sent invalid data!: {exc}\")\nreturn await request_validation_exception_handler(request, exc)\n@app.get(\"/items/{item_id}\")\nasync def read_item(item_id: int):\nif item_id == 3:\nraise HTTPException(status_code=418, detail=\"Nope!\nI don't like 3.\")\nreturn {\"item_id\": item_id}\n```\n虽然本例只是用非常夸张的信息打印了错误，但足以说明：你可以使用该异常，然后直接复用默认的异常处理器。"
+  }
+]

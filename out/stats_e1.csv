@@ -1,0 +1,10 @@
+experiment_id,strategy_a,strategy_b,metric,k,mean_diff,ci_low,ci_high,p_value,n,verdict
+E1-256,S1,S0,ndcg,10,0.065929,-0.138051,0.314966,0.592000,10,inconclusive
+E1-256,S2,S1,ndcg,10,0.006483,-0.262789,0.242333,0.923000,10,equivalent
+E1-256,S3,S2,ndcg,10,0.106118,0.000000,0.240008,0.056000,10,inconclusive
+E1-512,S1,S0,ndcg,10,0.114159,-0.051748,0.340592,0.224000,10,inconclusive
+E1-512,S2,S1,ndcg,10,-0.071778,-0.300000,0.091929,0.558000,10,inconclusive
+E1-512,S3,S2,ndcg,10,0.237564,0.065749,0.459605,0.003000,10,significant
+E1-1024,S1,S0,ndcg,10,0.131882,-0.008683,0.350746,0.091000,10,inconclusive
+E1-1024,S2,S1,ndcg,10,-0.085256,-0.307097,0.052510,0.465000,10,inconclusive
+E1-1024,S3,S2,ndcg,10,0.210689,0.037657,0.427645,0.003000,10,significant

@@ -1,0 +1,21 @@
+{
+  "offline_mode": false,
+  "s3_degraded": false,
+  "fresh_latency": false,
+  "corpus_sha256_8": "cb9289cd",
+  "queries_manual_sha256_8": "40eda7be",
+  "queries_synthetic_sha256_8": "missing",
+  "config_sha256_8": "41ded18b",
+  "models": {
+    "embed": "BAAI/bge-m3",
+    "rerank": "BAAI/bge-reranker-v2-m3",
+    "generate": "deepseek-chat"
+  },
+  "tokenizer": "tiktoken:cl100k_base",
+  "segmenter": "jieba",
+  "python_version": "3.12.16",
+  "numpy_version": "2.5.5",
+  "os": "macOS-15.8.3-arm64-arm-64bit",
+  "cpu": "arm64",
+  "seed": 42
+}
