@@ -1,0 +1,100 @@
+{
+  "sampled": 10,
+  "non_paraphrase_count": 9,
+  "required_min": 8,
+  "passed": true,
+  "reviewer": "agent_audit",
+  "date": "2026-12-13",
+  "samples": [
+    {
+      "qid": "s001",
+      "lang": "en",
+      "category": "configuration",
+      "query": "How do I turn on auto keywords and summary for my ingestion pipeline?",
+      "gold": "Expand each function you need and turn on its switch.",
+      "verdict": "non_paraphrase",
+      "reason": "Concrete goal-oriented question bridging feature names without copying gold wording."
+    },
+    {
+      "qid": "s009",
+      "lang": "en",
+      "category": "configuration",
+      "query": "What should I check before adding metadata filter rules to my datasets?",
+      "gold": "Check the selected datasets and their metadata fields before adding rules.",
+      "verdict": "paraphrase",
+      "reason": "Closely mirrors the gold sentence clause structure ('before adding ... rules' / 'datasets')."
+    },
+    {
+      "qid": "s020",
+      "lang": "en",
+      "category": "troubleshooting",
+      "query": "Why am I getting so many junk results after adding a bunch of datasets?",
+      "gold": "this may increase the number of irrelevant results",
+      "verdict": "non_paraphrase",
+      "reason": "Colloquial symptom ('junk results') reframed from formal 'irrelevant results'."
+    },
+    {
+      "qid": "s034",
+      "lang": "en",
+      "category": "concept",
+      "query": "Which parser should I pick for a plain text-based PDF?",
+      "gold": "**Naive** provides simple text extraction for text-based PDFs.",
+      "verdict": "non_paraphrase",
+      "reason": "Reverse selection question asking which parser to choose without naming Naive."
+    },
+    {
+      "qid": "s042",
+      "lang": "en",
+      "category": "configuration",
+      "query": "How do I make the token chunker stop splitting my text into pieces?",
+      "gold": "choose **Delimiters** to configure splitting or **One** to keep the content together",
+      "verdict": "non_paraphrase",
+      "reason": "Colloquial intent ('stop splitting my text into pieces') without leaking 'One'."
+    },
+    {
+      "qid": "s015",
+      "lang": "zh",
+      "category": "concept",
+      "query": "路径参数能不能像查询参数那样加校验规则啊？",
+      "gold": "你也可以使用 `Path` 为路径参数声明相同类型的校验和元数据。",
+      "verdict": "non_paraphrase",
+      "reason": "Conversational feasibility question without naming Path or metadata."
+    },
+    {
+      "qid": "s030",
+      "lang": "zh",
+      "category": "concept",
+      "query": "我们服务是无状态的，想用 K8s 管理一组 Pod 并做声明式更新，该用哪个资源对象？",
+      "gold": "Deployment 用于管理运行一个应用负载的一组 Pod，通常适用于不保持状态的负载。",
+      "verdict": "non_paraphrase",
+      "reason": "Scenario-driven resource selection question omitting the target object Deployment."
+    },
+    {
+      "qid": "s048",
+      "lang": "zh",
+      "category": "concept",
+      "query": "我前端和后端不在一个域名下，想让用户用账号密码登录后端，FastAPI 里有没有现成的方案，不用我去啃那一大堆规范？",
+      "gold": "我们可以用 **OAuth2** 在 **FastAPI** 中实现它。",
+      "verdict": "non_paraphrase",
+      "reason": "Highly colloquial developer pain point asking for built-in solution without naming OAuth2."
+    },
+    {
+      "qid": "s054",
+      "lang": "zh",
+      "category": "concept",
+      "query": "我在 FastAPI 里写了个查询参数，怎么让它变成可选的？不传的时候别报错",
+      "gold": "FastAPI 会因为默认值 `= None` 而知道 `q` 的值不是必填的。",
+      "verdict": "non_paraphrase",
+      "reason": "Symptom-driven phrasing ('不传的时候别报错') instead of copying '= None'."
+    },
+    {
+      "qid": "s066",
+      "lang": "zh",
+      "category": "configuration",
+      "query": "听说 FastAPI 在 VS Code 里有插件能帮忙，具体能干啥？",
+      "gold": "FastAPI 有一个官方 VS Code 扩展（以及 Cursor），它提供了很多功能",
+      "verdict": "non_paraphrase",
+      "reason": "Natural casual phrasing asking about capability rather than copying the doc sentence."
+    }
+  ]
+}

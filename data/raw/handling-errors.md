@@ -1,22 +1,24 @@
-## 处理错误[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#handling-errors "Permanent link")
+# 处理错误
 
-AI 编程智能体
+  AI 编程智能体
+
 使用与你安装的版本对应的官方 FastAPI 技能。在你的项目目录中安装：
 
 ```
 uvx library-skills
 ```
 
-参阅 [使用 AI 开发](https://fastapi.tiangolo.com/zh/ai-development/)。
+参阅 使用 AI 开发。
 
-🌐 由 AI 与人类协作翻译
+   🌐 由 AI 与人类协作翻译
+
 本翻译由人类引导的 AI 生成。🤝
 
 可能存在误解原意或不够自然等问题。🤖
 
-你可以通过[帮助我们更好地引导 AI LLM](https://fastapi.tiangolo.com/zh/contributing/#translations)来改进此翻译。
+你可以通过帮助我们更好地引导 AI LLM来改进此翻译。
 
-[英文版本](https://fastapi.tiangolo.com/tutorial/handling-errors/)
+英文版本
 
 某些情况下，需要向使用你的 API 的客户端返回错误提示。
 
@@ -24,24 +26,27 @@ uvx library-skills
 
 你可能需要告诉客户端：
 
-*   客户端没有执行该操作的权限
-*   客户端没有访问该资源的权限
-*   客户端要访问的项目不存在
-*   等等
+* 客户端没有执行该操作的权限
 
-遇到这些情况时，通常要返回 **400** 范围内（400 至 499）的 **HTTP 状态码**。
+* 客户端没有访问该资源的权限
+
+* 客户端要访问的项目不存在
+
+* 等等
+
+遇到这些情况时，通常要返回 400 范围内（400 至 499）的 HTTP 状态码。
 
 这与 200 HTTP 状态码（200 至 299）类似。那些“200”状态码表示请求在某种程度上“成功”。
 
 而 400 范围内的状态码表示客户端发生了错误。
 
-大家都知道**「404 Not Found」**错误，还有调侃这个错误的笑话吧？
+大家都知道「404 Not Found」错误，还有调侃这个错误的笑话吧？
 
-## 使用 `HTTPException`[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#use-httpexception "Permanent link")
+## 使用 HTTPException
 
 向客户端返回 HTTP 错误响应，可以使用 `HTTPException`。
 
-### 导入 `HTTPException`[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#import-httpexception "Permanent link")
+### 导入 HTTPException
 
 ```
 from fastapi import FastAPI, HTTPException
@@ -57,13 +62,13 @@ async def read_item(item_id: str):
     return {"item": items[item_id]}
 ```
 
-### 在代码中触发 `HTTPException`[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#raise-an-httpexception-in-your-code "Permanent link")
+### 在代码中触发 HTTPException
 
 `HTTPException` 是额外包含了和 API 有关数据的常规 Python 异常。
 
 因为是 Python 异常，所以不能 `return`，只能 `raise`。
 
-这也意味着，如果你在 _路径操作函数_ 里调用的某个工具函数内部触发了 `HTTPException`，那么 _路径操作函数_ 中后续的代码将不会继续执行，请求会立刻终止，并把 `HTTPException` 的 HTTP 错误发送给客户端。
+这也意味着，如果你在路径操作函数里调用的某个工具函数内部触发了 `HTTPException`，那么路径操作函数中后续的代码将不会继续执行，请求会立刻终止，并把 `HTTPException` 的 HTTP 错误发送给客户端。
 
 在介绍依赖项与安全的章节中，你可以更直观地看到用 `raise` 异常代替 `return` 值的优势。
 
@@ -83,7 +88,7 @@ async def read_item(item_id: str):
     return {"item": items[item_id]}
 ```
 
-### 响应结果[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#the-resulting-response "Permanent link")
+### 响应结果
 
 请求为 `http://example.com/items/foo`（`item_id` 为 `"foo"`）时，客户端会接收到 HTTP 状态码 200 及如下 JSON 响应结果：
 
@@ -93,7 +98,7 @@ async def read_item(item_id: str):
 }
 ```
 
-但如果客户端请求 `http://example.com/items/bar`（不存在的 `item_id``"bar"`），则会接收到 HTTP 状态码 404（“未找到”错误）及如下 JSON 响应结果：
+但如果客户端请求 `http://example.com/items/bar`（不存在的 `item_id` `"bar"`），则会接收到 HTTP 状态码 404（“未找到”错误）及如下 JSON 响应结果：
 
 ```
 {
@@ -107,7 +112,9 @@ async def read_item(item_id: str):
 
 还支持传递 `dict`、`list` 等数据结构。
 
-**FastAPI** 能自动处理这些数据，并将之转换为 JSON。
+FastAPI 能自动处理这些数据，并将之转换为 JSON。
+
+## 添加自定义响应头
 
 有些场景下要为 HTTP 错误添加自定义响应头。例如，出于某些类型的安全需要。
 
@@ -133,9 +140,9 @@ async def read_item_header(item_id: str):
     return {"item": items[item_id]}
 ```
 
-## 安装自定义异常处理器[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#install-custom-exception-handlers "Permanent link")
+## 安装自定义异常处理器
 
-可以使用[与 Starlette 相同的异常处理工具](https://starlette.dev/exceptions/)添加自定义异常处理器。
+可以使用与 Starlette 相同的异常处理工具添加自定义异常处理器。
 
 假设有一个自定义异常 `UnicornException`（你自己或你使用的库可能会 `raise` 它）。
 
@@ -181,19 +188,19 @@ async def read_unicorn(name: str):
 
 也可以使用 `from starlette.requests import Request` 和 `from starlette.responses import JSONResponse`。
 
-**FastAPI** 提供了与 `starlette.responses` 相同的 `fastapi.responses` 作为便捷方式，但大多数可用的响应都直接来自 Starlette。`Request` 也是如此。
+FastAPI 提供了与 `starlette.responses` 相同的 `fastapi.responses` 作为便捷方式，但大多数可用的响应都直接来自 Starlette。`Request` 也是如此。
 
-## 覆盖默认异常处理器[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#override-the-default-exception-handlers "Permanent link")
+## 覆盖默认异常处理器
 
-**FastAPI** 自带了一些默认异常处理器。
+FastAPI 自带了一些默认异常处理器。
 
 当你触发 `HTTPException`，或者请求中包含无效数据时，这些处理器负责返回默认的 JSON 响应。
 
 你也可以用自己的处理器覆盖它们。
 
-### 覆盖请求验证异常[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#override-request-validation-exceptions "Permanent link")
+### 覆盖请求验证异常
 
-请求中包含无效数据时，**FastAPI** 内部会触发 `RequestValidationError`。
+请求中包含无效数据时，FastAPI 内部会触发 `RequestValidationError`。
 
 它也内置了该异常的默认处理器。
 
@@ -251,7 +258,7 @@ Validation errors:
 Field: ('path', 'item_id'), Error: Input should be a valid integer, unable to parse string as an integer
 ```
 
-### 覆盖 `HTTPException` 错误处理器[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#override-the-httpexception-error-handler "Permanent link")
+### 覆盖 HTTPException 错误处理器
 
 同理，也可以覆盖 `HTTPException` 的处理器。
 
@@ -287,7 +294,7 @@ async def read_item(item_id: int):
 
 还可以使用 `from starlette.responses import PlainTextResponse`。
 
-**FastAPI** 提供了与 `starlette.responses` 相同的 `fastapi.responses` 作为便捷方式，但大多数可用的响应都直接来自 Starlette。
+FastAPI 提供了与 `starlette.responses` 相同的 `fastapi.responses` 作为便捷方式，但大多数可用的响应都直接来自 Starlette。
 
 警告
 
@@ -295,7 +302,7 @@ async def read_item(item_id: int):
 
 但这也意味着，如果你只是将其直接转换为字符串并返回，可能会泄露一些关于系统的细节信息。因此，这里的代码会提取并分别显示每个错误。
 
-### 使用 `RequestValidationError` 的请求体[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#use-the-requestvalidationerror-body "Permanent link")
+### 使用 RequestValidationError 的请求体
 
 `RequestValidationError` 包含其接收到的带有无效数据的请求体 `body`。
 
@@ -356,15 +363,17 @@ async def create_item(item: Item):
 }
 ```
 
-#### FastAPI 的 `HTTPException` vs Starlette 的 `HTTPException`[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#fastapis-httpexception-vs-starlettes-httpexception "Permanent link")
+ ````
 
-**FastAPI** 也提供了自有的 `HTTPException`。
+#### FastAPI 的 HTTPException vs Starlette 的 HTTPException
 
-**FastAPI** 的 `HTTPException` 错误类继承自 Starlette 的 `HTTPException` 错误类。
+FastAPI 也提供了自有的 `HTTPException`。
 
-它们之间的唯一区别是，**FastAPI** 的 `HTTPException` 在 `detail` 字段中接受任意可转换为 JSON 的数据，而 Starlette 的 `HTTPException` 只接受字符串。
+FastAPI 的 `HTTPException` 错误类继承自 Starlette 的 `HTTPException` 错误类。
 
-因此，你可以继续像平常一样在代码中触发 **FastAPI** 的 `HTTPException`。
+它们之间的唯一区别是，FastAPI 的 `HTTPException` 在 `detail` 字段中接受任意可转换为 JSON 的数据，而 Starlette 的 `HTTPException` 只接受字符串。
+
+因此，你可以继续像平常一样在代码中触发 FastAPI 的 `HTTPException`。
 
 但注册异常处理器时，应该注册到来自 Starlette 的 `HTTPException`。
 
@@ -376,16 +385,15 @@ async def create_item(item: Item):
 from starlette.exceptions import HTTPException as StarletteHTTPException
 ```
 
-### 复用 **FastAPI** 的异常处理器[¶](https://fastapi.tiangolo.com/zh/tutorial/handling-errors/#reuse-fastapis-exception-handlers "Permanent link")
+### 复用 FastAPI 的异常处理器
 
-如果你想在使用该异常的同时使用 **FastAPI** 的相同默认异常处理器，可以从 `fastapi.exception_handlers` 导入并复用这些默认处理器：
+如果你想在使用该异常的同时使用 FastAPI 的相同默认异常处理器，可以从 `fastapi.exception_handlers` 导入并复用这些默认处理器：
 
 ```
 from fastapi import FastAPI, HTTPException
 from fastapi.exception_handlers import (
     http_exception_handler,
     request_validation_exception_handler,
-)
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 

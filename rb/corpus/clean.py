@@ -8,10 +8,17 @@ from typing import Any
 from rb.corpus.fetch import atomic_write_text
 
 _DIRECT_LINK_RE = re.compile(r'([^\[\]\n]*)\[\]\([^)\n]*"Direct link to [^"\n]*"\)')
-_TRAILING_ANCHOR_RE = re.compile(r'\s*\[(?:¶|#|\u200b)?\]\([^)\n]*"Direct link to [^"\n]*"\)')
+_TRAILING_ANCHOR_RE = re.compile(
+    r'\s*\[(?:¶|#|\u200b)?\]\([^)\n]*"'
+    r'(?:Direct link to [^"\n]*|Permanent link|Link to this [^"\n]*|Permalink to [^"\n]*)"\)'
+)
 _ATX_HEADING_RE = re.compile(r"^#{1,6}\s+\S")
+_ATX_LEVEL_RE = re.compile(r"^(#{1,6})\s+\S")
 _CJK_CHAR_RE = re.compile(r"[\u4e00-\u9fff\u3400-\u4dbf]")
 _FENCE_RE = re.compile(r"^\s*```")
+_SETEXT_H1_RE = re.compile(r"^={3,}\s*$")
+_SETEXT_H2_RE = re.compile(r"^-{3,}\s*$")
+_SETEXT_SKIP_PREFIXES = ("#", "-", "*", "+", ">", "|", "`")
 _NAV_EXACT_RE = re.compile(
     r"(Table of contents|Previous|Next|Edit this page|Was this page helpful|On this page)",
     re.IGNORECASE,
@@ -47,10 +54,67 @@ def _keep_line(line: str, in_code_block: bool) -> bool:
     return True
 
 
+def _normalize_setext_headings(text: str) -> str:
+    lines = text.splitlines()
+    out: list[str] = []
+    in_code = False
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if _FENCE_RE.match(line):
+            in_code = not in_code
+            out.append(line)
+            i += 1
+            continue
+        if not in_code and i + 1 < len(lines):
+            stripped = line.strip()
+            prev_blank = i == 0 or not lines[i - 1].strip()
+            nxt = lines[i + 1]
+            if prev_blank and stripped and not stripped.startswith(_SETEXT_SKIP_PREFIXES):
+                if _SETEXT_H1_RE.match(nxt):
+                    out.append(f"# {stripped}")
+                    i += 2
+                    continue
+                if _SETEXT_H2_RE.match(nxt):
+                    out.append(f"## {stripped}")
+                    i += 2
+                    continue
+        out.append(line)
+        i += 1
+    return "\n".join(out)
+
+
+def count_top_level_sections(text: str) -> int:
+    """Count top-level Markdown sections outside fenced code blocks."""
+    levels: list[int] = []
+    in_code = False
+    for line in text.splitlines():
+        if _FENCE_RE.match(line):
+            in_code = not in_code
+            continue
+        if in_code:
+            continue
+        match = _ATX_LEVEL_RE.match(line.strip())
+        if match:
+            levels.append(len(match.group(1)))
+    if not levels:
+        return 0
+    min_lvl = min(levels)
+    top_count = sum(1 for lv in levels if lv == min_lvl)
+    if top_count >= 2:
+        return top_count
+    if top_count == 1 and min_lvl == 1:
+        next_lvl = min((lv for lv in levels if lv > 1), default=None)
+        if next_lvl is not None:
+            return sum(1 for lv in levels if lv == next_lvl)
+    return top_count
+
+
 def clean_markdown(text: str) -> tuple[str, dict[str, int]]:
     """Clean navigation noise and short orphan lines while preserving headings and code blocks."""
     before_chars = len(text)
-    step1 = _strip_anchors(text)
+    normalized = _normalize_setext_headings(text)
+    step1 = _strip_anchors(normalized)
     in_code = False
     kept_lines: list[str] = []
     for raw_line in step1.splitlines():
@@ -109,6 +173,7 @@ def clean_corpus(
                 "reduction_pct": reduction,
                 "fffd_count": stats["fffd_count"],
                 "direct_link_count": cleaned.count("Direct link to"),
+                "top_level_sections": count_top_level_sections(cleaned),
             }
         )
 

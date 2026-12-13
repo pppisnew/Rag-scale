@@ -1,51 +1,326 @@
 {
   "formula": "fffd_ratio = total_fffd_count / total_after_chars",
-  "total_docs": 5,
-  "total_before_chars": 122372,
-  "total_after_chars": 109397,
-  "total_reduction_pct": 10.6,
+  "total_docs": 35,
+  "total_before_chars": 382924,
+  "total_after_chars": 359163,
+  "total_reduction_pct": 6.21,
   "total_fffd_count": 0,
   "fffd_ratio": 0.0,
   "docs": [
     {
-      "doc_id": "dataset-configuration",
-      "before_chars": 37914,
-      "after_chars": 34203,
-      "reduction_pct": 9.79,
+      "doc_id": "dataset-overview",
+      "before_chars": 3708,
+      "after_chars": 3409,
+      "reduction_pct": 8.06,
       "fffd_count": 0,
-      "direct_link_count": 0
+      "direct_link_count": 0,
+      "top_level_sections": 3
     },
     {
-      "doc_id": "faq",
-      "before_chars": 55687,
-      "after_chars": 46565,
-      "reduction_pct": 16.38,
+      "doc_id": "configure-chunker-component",
+      "before_chars": 6441,
+      "after_chars": 6034,
+      "reduction_pct": 6.32,
       "fffd_count": 0,
-      "direct_link_count": 0
+      "direct_link_count": 0,
+      "top_level_sections": 3
+    },
+    {
+      "doc_id": "configure-parser-component",
+      "before_chars": 5432,
+      "after_chars": 4903,
+      "reduction_pct": 9.74,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 5
+    },
+    {
+      "doc_id": "retrieval-testing",
+      "before_chars": 7027,
+      "after_chars": 6485,
+      "reduction_pct": 7.71,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 5
+    },
+    {
+      "doc_id": "search-settings",
+      "before_chars": 6947,
+      "after_chars": 6117,
+      "reduction_pct": 11.95,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 9
+    },
+    {
+      "doc_id": "configure-extractor-component",
+      "before_chars": 3357,
+      "after_chars": 3357,
+      "reduction_pct": 0.0,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 4
+    },
+    {
+      "doc_id": "files-dataset-document-management",
+      "before_chars": 10858,
+      "after_chars": 8728,
+      "reduction_pct": 19.62,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 7
+    },
+    {
+      "doc_id": "chat-configuration",
+      "before_chars": 8884,
+      "after_chars": 8869,
+      "reduction_pct": 0.17,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 6
     },
     {
       "doc_id": "body",
       "before_chars": 9244,
-      "after_chars": 9117,
-      "reduction_pct": 1.37,
+      "after_chars": 8258,
+      "reduction_pct": 10.67,
       "fffd_count": 0,
-      "direct_link_count": 0
+      "direct_link_count": 0,
+      "top_level_sections": 10
+    },
+    {
+      "doc_id": "query-params",
+      "before_chars": 6609,
+      "after_chars": 6101,
+      "reduction_pct": 7.69,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 5
+    },
+    {
+      "doc_id": "path-params",
+      "before_chars": 13169,
+      "after_chars": 11287,
+      "reduction_pct": 14.29,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 10
+    },
+    {
+      "doc_id": "response-model",
+      "before_chars": 23762,
+      "after_chars": 21503,
+      "reduction_pct": 9.51,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 8
+    },
+    {
+      "doc_id": "background-tasks",
+      "before_chars": 8213,
+      "after_chars": 7533,
+      "reduction_pct": 8.28,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 7
+    },
+    {
+      "doc_id": "middleware",
+      "before_chars": 4519,
+      "after_chars": 3958,
+      "reduction_pct": 12.41,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 3
+    },
+    {
+      "doc_id": "sql-databases",
+      "before_chars": 20229,
+      "after_chars": 18810,
+      "reduction_pct": 7.01,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 35
+    },
+    {
+      "doc_id": "testing",
+      "before_chars": 11716,
+      "after_chars": 11642,
+      "reduction_pct": 0.63,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 4
+    },
+    {
+      "doc_id": "cors",
+      "before_chars": 5423,
+      "after_chars": 5412,
+      "reduction_pct": 0.2,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 5
+    },
+    {
+      "doc_id": "extra-models",
+      "before_chars": 10309,
+      "after_chars": 9050,
+      "reduction_pct": 12.21,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 6
+    },
+    {
+      "doc_id": "websockets",
+      "before_chars": 16860,
+      "after_chars": 16721,
+      "reduction_pct": 0.82,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 8
+    },
+    {
+      "doc_id": "cache",
+      "before_chars": 11919,
+      "after_chars": 11795,
+      "reduction_pct": 1.04,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 6
+    },
+    {
+      "doc_id": "configuration-files",
+      "before_chars": 5982,
+      "after_chars": 5918,
+      "reduction_pct": 1.07,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 3
+    },
+    {
+      "doc_id": "sync",
+      "before_chars": 9649,
+      "after_chars": 9615,
+      "reduction_pct": 0.35,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 8
     },
     {
       "doc_id": "dependencies",
-      "before_chars": 8470,
-      "after_chars": 8455,
-      "reduction_pct": 0.18,
+      "before_chars": 7369,
+      "after_chars": 7294,
+      "reduction_pct": 1.02,
       "fffd_count": 0,
-      "direct_link_count": 0
+      "direct_link_count": 0,
+      "top_level_sections": 10
     },
     {
       "doc_id": "handling-errors",
-      "before_chars": 11057,
-      "after_chars": 11057,
-      "reduction_pct": 0.0,
+      "before_chars": 9481,
+      "after_chars": 9454,
+      "reduction_pct": 0.28,
       "fffd_count": 0,
-      "direct_link_count": 0
+      "direct_link_count": 0,
+      "top_level_sections": 4
+    },
+    {
+      "doc_id": "first-steps",
+      "before_chars": 8907,
+      "after_chars": 8747,
+      "reduction_pct": 1.8,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 2
+    },
+    {
+      "doc_id": "path-params-numeric-validations",
+      "before_chars": 9118,
+      "after_chars": 8937,
+      "reduction_pct": 1.99,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 8
+    },
+    {
+      "doc_id": "query-params-str-validations",
+      "before_chars": 21540,
+      "after_chars": 21002,
+      "reduction_pct": 2.5,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 13
+    },
+    {
+      "doc_id": "body-nested-models",
+      "before_chars": 7030,
+      "after_chars": 7020,
+      "reduction_pct": 0.14,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 11
+    },
+    {
+      "doc_id": "request-files",
+      "before_chars": 10944,
+      "after_chars": 10777,
+      "reduction_pct": 1.53,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 8
+    },
+    {
+      "doc_id": "bigger-applications",
+      "before_chars": 17765,
+      "after_chars": 17486,
+      "reduction_pct": 1.57,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 7
+    },
+    {
+      "doc_id": "security-first-steps",
+      "before_chars": 7138,
+      "after_chars": 6144,
+      "reduction_pct": 13.93,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 9
+    },
+    {
+      "doc_id": "pods",
+      "before_chars": 10823,
+      "after_chars": 10709,
+      "reduction_pct": 1.05,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 12
+    },
+    {
+      "doc_id": "deployment",
+      "before_chars": 36932,
+      "after_chars": 36814,
+      "reduction_pct": 0.32,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 11
+    },
+    {
+      "doc_id": "concepts",
+      "before_chars": 10376,
+      "after_chars": 7475,
+      "reduction_pct": 27.96,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 9
+    },
+    {
+      "doc_id": "docker",
+      "before_chars": 15244,
+      "after_chars": 11799,
+      "reduction_pct": 22.6,
+      "fffd_count": 0,
+      "direct_link_count": 0,
+      "top_level_sections": 18
     }
   ]
 }

@@ -13,3 +13,9 @@ out/runs/
 *.egg-info/
 dist/
 build/
+
+# mini-trellis
+.trellis/
+.agents/
+AGENTS.md
+.gitattributes

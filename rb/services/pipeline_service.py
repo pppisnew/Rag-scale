@@ -6,11 +6,19 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from rb.clients.deepseek import DeepSeekClient
 from rb.config import load_config, load_env_settings
 from rb.corpus.chunk import build_chunks
 from rb.corpus.clean import clean_corpus
 from rb.corpus.fetch import fetch_sources
-from rb.corpus.validate import load_queries_jsonl, validate_queries
+from rb.corpus.synthesize import synthesize_queries
+from rb.corpus.validate import (
+    load_queries_jsonl,
+    validate_chunks,
+    validate_corpus,
+    validate_queries,
+    validate_synthetic,
+)
 from rb.errors import ValidationError
 from rb.eval.runner import run_experiments
 from rb.report.markdown import render_report
@@ -24,6 +32,8 @@ def run_fetch(
     *,
     root: Path = Path("."),
     dotenv_path: Path | None = None,
+    request_delay_s: float = 0.0,
+    resume: bool = False,
 ) -> dict[str, Any]:
     """Fetch source URLs via r.jina.ai into raw markdown and corpus.json."""
     env = load_env_settings(dotenv_path)
@@ -37,10 +47,17 @@ def run_fetch(
         cfg.retry,
         max_docs=cfg.corpus.max_docs,
         max_chars=cfg.corpus.max_chars,
+        request_delay_s=request_delay_s,
+        resume=resume,
     )
+    lang_counts = {
+        "zh": sum(1 for d in docs if d.get("lang") == "zh"),
+        "en": sum(1 for d in docs if d.get("lang") == "en"),
+    }
     return {
         "doc_count": len(docs),
         "total_chars": sum(int(d["char_count"]) for d in docs),
+        "lang_counts": lang_counts,
         "corpus_path": str(base / cfg.corpus.path),
     }
 
@@ -81,7 +98,11 @@ def run_chunk(
 
 
 def run_verify(
-    config_path: Path, *, root: Path = Path("."), dotenv_path: Path | None = None
+    config_path: Path,
+    *,
+    root: Path = Path("."),
+    dotenv_path: Path | None = None,
+    strict_manual: bool = False,
 ) -> dict[str, Any]:
     """Validate manual queries against corpus and all configured chunk budgets."""
     env = load_env_settings(dotenv_path)
@@ -93,11 +114,122 @@ def run_verify(
         b: json.loads((base / f"data/chunks_{b}.json").read_text(encoding="utf-8"))
         for b in sorted({*cfg.chunk.budgets, cfg.experiments.e2.budget})
     }
-    report = validate_queries(queries, corpus, chunks_by_budget)
+    report = validate_queries(queries, corpus, chunks_by_budget, strict_manual=strict_manual)
     if not report["valid"]:
         raise ValidationError(
             "Query validation failed",
             code="ERR_VALIDATION_QUERIES",
+            details=report,
+        )
+    return report
+
+
+def run_verify_chunks(
+    config_path: Path, *, root: Path = Path("."), dotenv_path: Path | None = None
+) -> dict[str, Any]:
+    """Validate 3-budget chunk files against PRD FR-D3 criteria."""
+    env = load_env_settings(dotenv_path)
+    cfg = load_config(config_path, env=env)
+    base = root.resolve()
+    budgets = sorted({*cfg.chunk.budgets, cfg.experiments.e2.budget})
+    chunks_by_budget: dict[int, list[dict[str, Any]]] = {}
+    for b in budgets:
+        cpath = base / f"data/chunks_{b}.json"
+        if not cpath.is_file():
+            raise ValidationError(
+                f"Chunks file not found: {cpath}", code="ERR_VALIDATION_MISSING"
+            )
+        chunks_by_budget[b] = json.loads(cpath.read_text(encoding="utf-8"))
+    report = validate_chunks(chunks_by_budget, min_tokens=cfg.chunk.min_tokens)
+    if not report["valid"]:
+        raise ValidationError(
+            "Chunk validation failed",
+            code="ERR_VALIDATION_CHUNKS",
+            details=report,
+        )
+    return report
+
+
+def run_synthesize(
+    config_path: Path,
+    *,
+    root: Path = Path("."),
+    dotenv_path: Path | None = None,
+    target_count: int = 105,
+    primary_chunks: int = 40,
+) -> dict[str, Any]:
+    """Generate validated colloquial synthetic queries via DeepSeek."""
+    env = load_env_settings(dotenv_path)
+    cfg = load_config(config_path, env=env)
+    base = root.resolve()
+    corpus = json.loads((base / cfg.corpus.path).read_text(encoding="utf-8"))
+    budgets = sorted({*cfg.chunk.budgets, cfg.experiments.e2.budget})
+    chunks_by_budget = {
+        b: json.loads((base / f"data/chunks_{b}.json").read_text(encoding="utf-8")) for b in budgets
+    }
+    manual_qids = {str(r["qid"]) for r in load_queries_jsonl(base / cfg.queries.manual)}
+    client = DeepSeekClient(
+        env.deepseek_api_key, env.deepseek_base_url, cfg.models.generate,
+        cfg.models.timeout_s, cfg.retry,
+    )
+    rows, stats = synthesize_queries(
+        client, chunks_by_budget[cfg.experiments.e5.budget], corpus, chunks_by_budget,
+        manual_qids, target_count=target_count, primary_chunks=primary_chunks,
+        seed=cfg.seed, out_path=base / cfg.queries.synthetic,
+    )
+    return {
+        "total_queries": len(rows),
+        "synthetic_path": str(base / cfg.queries.synthetic),
+        **stats,
+    }
+
+
+def run_verify_synthetic(
+    config_path: Path, *, root: Path = Path("."), dotenv_path: Path | None = None
+) -> dict[str, Any]:
+    """Validate synthetic queries against PRD FR-D5 acceptance criteria."""
+    env = load_env_settings(dotenv_path)
+    cfg = load_config(config_path, env=env)
+    base = root.resolve()
+    corpus = json.loads((base / cfg.corpus.path).read_text(encoding="utf-8"))
+    queries = load_queries_jsonl(base / cfg.queries.synthetic)
+    manual_qids = {str(r["qid"]) for r in load_queries_jsonl(base / cfg.queries.manual)}
+    chunks_by_budget = {
+        b: json.loads((base / f"data/chunks_{b}.json").read_text(encoding="utf-8"))
+        for b in sorted({*cfg.chunk.budgets, cfg.experiments.e2.budget})
+    }
+    report = validate_synthetic(queries, corpus, chunks_by_budget, manual_qids)
+    if not report["valid"]:
+        raise ValidationError(
+            "Synthetic query validation failed",
+            code="ERR_VALIDATION_SYNTHETIC",
+            details=report,
+        )
+    return report
+
+
+def run_verify_corpus(
+    config_path: Path, *, root: Path = Path("."), dotenv_path: Path | None = None
+) -> dict[str, Any]:
+    """Validate corpus and clean_report against PRD FR-D1 and FR-D2 criteria."""
+    env = load_env_settings(dotenv_path)
+    cfg = load_config(config_path, env=env)
+    base = root.resolve()
+    corpus_path = base / cfg.corpus.path
+    if not corpus_path.is_file():
+        raise ValidationError(
+            f"Corpus file not found: {corpus_path}", code="ERR_VALIDATION_MISSING"
+        )
+    corpus = json.loads(corpus_path.read_text(encoding="utf-8"))
+    report_path = base / "data/clean_report.json"
+    clean_report = (
+        json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else None
+    )
+    report = validate_corpus(corpus, clean_report, max_total_chars=cfg.corpus.max_chars)
+    if not report["valid"]:
+        raise ValidationError(
+            "Corpus validation failed",
+            code="ERR_VALIDATION_CORPUS",
             details=report,
         )
     return report

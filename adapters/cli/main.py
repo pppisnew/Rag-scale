@@ -14,7 +14,11 @@ from rb.services.pipeline_service import (
     run_clean,
     run_fetch,
     run_pipeline,
+    run_synthesize,
     run_verify,
+    run_verify_chunks,
+    run_verify_corpus,
+    run_verify_synthetic,
 )
 
 
@@ -23,6 +27,27 @@ def _add_common_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--root", type=Path, default=Path("."))
     p.add_argument("--dotenv", type=Path, default=None)
     p.add_argument("--json", action="store_true", help="Emit structured JSON envelope")
+
+
+def _add_verify_and_synth_parsers(sub: Any) -> None:
+    verify_p = sub.add_parser("verify", help="Validate queries, chunks, or corpus against PRD AC")
+    _add_common_args(verify_p)
+    verify_p.add_argument(
+        "--corpus", action="store_true", help="Validate corpus and clean_report against FR-D1/D2"
+    )
+    verify_p.add_argument(
+        "--chunks", action="store_true", help="Validate 3-budget chunks against FR-D3 AC"
+    )
+    verify_p.add_argument(
+        "--strict-manual", action="store_true", help="Enforce 50-query FR-D4 distribution AC"
+    )
+    verify_p.add_argument(
+        "--synthetic", action="store_true", help="Validate synthetic queries against FR-D5 AC"
+    )
+    synth_p = sub.add_parser("synthesize", help="Generate synthetic colloquial queries")
+    _add_common_args(synth_p)
+    synth_p.add_argument("--target", type=int, default=105, help="Target synthetic query count")
+    synth_p.add_argument("--chunks-limit", type=int, default=40, help="Primary chunks to sample")
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -40,13 +65,16 @@ def _build_parser() -> argparse.ArgumentParser:
     fetch_p = sub.add_parser("fetch", help="Fetch source URLs via r.jina.ai")
     _add_common_args(fetch_p)
     fetch_p.add_argument("--sources", type=Path, default=Path("data/sources.txt"))
+    fetch_p.add_argument("--delay", type=float, default=0.0, help="Delay between live fetches")
+    fetch_p.add_argument("--resume", action="store_true", help="Reuse existing corpus entries")
 
     for name, help_text in (
         ("clean", "Clean and denoise raw corpus markdown"),
         ("chunk", "Chunk corpus across configured budgets"),
-        ("verify", "Validate queries and gold substring coverage"),
     ):
         _add_common_args(sub.add_parser(name, help=help_text))
+
+    _add_verify_and_synth_parsers(sub)
 
     for name, help_text in (
         ("run", "Run experiments and generate snapshot + report"),
@@ -93,14 +121,42 @@ def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], list[str], str,
     if args.command == "init":
         return run_init(args.root), [], "OK", 0
     if args.command == "fetch":
-        data = run_fetch(args.config, args.sources, root=args.root, dotenv_path=args.dotenv)
+        data = run_fetch(
+            args.config,
+            args.sources,
+            root=args.root,
+            dotenv_path=args.dotenv,
+            request_delay_s=float(args.delay),
+            resume=bool(args.resume),
+        )
         return data, [], "OK", 0
     if args.command == "clean":
         return run_clean(args.config, root=args.root, dotenv_path=args.dotenv), [], "OK", 0
     if args.command == "chunk":
         return run_chunk(args.config, root=args.root, dotenv_path=args.dotenv), [], "OK", 0
+    if args.command == "synthesize":
+        res = run_synthesize(
+            args.config, root=args.root, dotenv_path=args.dotenv,
+            target_count=int(args.target), primary_chunks=int(args.chunks_limit),
+        )
+        return res, [], "OK", 0
     if args.command == "verify":
-        return run_verify(args.config, root=args.root, dotenv_path=args.dotenv), [], "OK", 0
+        if args.corpus:
+            res = run_verify_corpus(args.config, root=args.root, dotenv_path=args.dotenv)
+            return res, [], "OK", 0
+        if args.chunks:
+            res = run_verify_chunks(args.config, root=args.root, dotenv_path=args.dotenv)
+            return res, [], "OK", 0
+        if args.synthetic:
+            res = run_verify_synthetic(args.config, root=args.root, dotenv_path=args.dotenv)
+            return res, [], "OK", 0
+        res = run_verify(
+            args.config,
+            root=args.root,
+            dotenv_path=args.dotenv,
+            strict_manual=bool(args.strict_manual),
+        )
+        return res, [], "OK", 0
     if args.command in ("run", "report"):
         data, warnings, code = run_pipeline(
             args.config,

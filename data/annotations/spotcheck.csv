@@ -1,0 +1,63 @@
+qid,rater,label,note
+q01,pengchao,yes,user batch-approved
+q02,pengchao,yes,user batch-approved
+q03,pengchao,yes,user batch-approved
+q04,pengchao,yes,user batch-approved
+q05,pengchao,yes,user batch-approved
+q06,pengchao,yes,user batch-approved
+q07,pengchao,yes,user batch-approved
+q08,pengchao,yes,user batch-approved
+q09,pengchao,yes,user batch-approved
+q10,pengchao,yes,user batch-approved
+q11,pengchao,yes,user batch-approved
+q12,pengchao,yes,user batch-approved
+q13,pengchao,yes,user batch-approved
+q14,pengchao,yes,user batch-approved
+q15,pengchao,yes,user batch-approved
+q16,pengchao,yes,user batch-approved
+q17,pengchao,yes,user batch-approved
+q18,pengchao,yes,user batch-approved
+q19,pengchao,yes,user batch-approved
+q20,pengchao,yes,user batch-approved
+q21,pengchao,yes,user batch-approved
+q22,pengchao,yes,user batch-approved
+q23,pengchao,yes,user batch-approved
+q24,pengchao,yes,user batch-approved
+q25,pengchao,yes,user batch-approved
+q26,pengchao,yes,user batch-approved
+q27,pengchao,yes,user batch-approved
+q28,pengchao,yes,user batch-approved
+q29,pengchao,yes,user batch-approved
+q30,pengchao,yes,user batch-approved
+q31,pengchao,yes,user batch-approved
+q32,pengchao,yes,user batch-approved
+q33,pengchao,yes,user batch-approved
+q34,pengchao,yes,user batch-approved
+q35,pengchao,yes,user batch-approved
+q36,pengchao,yes,user batch-approved
+q37,pengchao,yes,user batch-approved
+q38,pengchao,yes,user batch-approved
+q39,pengchao,yes,user batch-approved
+q40,pengchao,yes,user batch-approved
+q41,pengchao,yes,user batch-approved
+q42,pengchao,yes,user batch-approved
+q43,pengchao,yes,user batch-approved
+q44,pengchao,yes,user batch-approved
+q45,pengchao,yes,user batch-approved
+q46,pengchao,yes,user batch-approved
+q47,pengchao,yes,user batch-approved
+q48,pengchao,yes,user batch-approved
+q49,pengchao,yes,user batch-approved
+q50,pengchao,yes,user batch-approved
+q01,deepseek_blind,yes,"The gold sentence plus its chunk directly explain that a dataset is more than a folder, describing it as a workspace that converts documents into retrievable chunks and stores metadata, fully answering the positioning question."
+q04,deepseek_blind,yes,"The gold excerpt directly explains that different ports make them different origins, which is why the browser blocks the requests."
+q06,deepseek_blind,yes,"Gold sentence directly states FastAPI performs all necessary logic to provide/inject required dependencies to path operation functions, answering the query."
+q14,deepseek_blind,yes,"Gold instructs importing StrEnum and subclassing it, and the chunk shows a complete FastAPI example with a fixed-value enum used as a path parameter, directly answering how to restrict callers to three fixed names."
+q18,deepseek_blind,yes,"Gold excerpts and chunk explain declaring tags as set[str], which automatically deduplicates incoming array elements, directly answering the query."
+q21,deepseek_blind,yes,"The chunk states the recommended chunk size defaults to 512 and supports 1–2048, directly answering both range and default."
+q26,deepseek_blind,yes,"Gold excerpt directly states the risk: overlapping selectors among controllers can conflict and cause unpredictable operations, fully answering the query."
+q28,deepseek_blind,yes,"Gold excerpts explicitly state HTTPS/certificate renewal is handled by external components (TLS termination proxy, cert-manager), directly answering that it should not be coded in the backend."
+q37,deepseek_blind,yes,Gold 明确说明 .spec.os.name 与节点操作系统不匹配时 kubelet 会拒绝运行该 Pod，且所在 chunk 直接包含该句，完整回答了查询。
+q40,deepseek_blind,yes,Gold 明确说明文件先存内存，超过上限后写入磁盘，直接回答了如何让大文件超限时自动暂存到硬盘。
+q48,deepseek_blind,yes,"The chunks explain containers reuse the host Linux kernel, making them lightweight compared to VMs, and state HTTPS is provided by an external TLS termination proxy responsible for certificate updates."
+q49,deepseek_blind,yes,Gold excerpts give both URLs (/docs and /redoc) and the chunks confirm they are the interactive and alternative auto-generated API docs.

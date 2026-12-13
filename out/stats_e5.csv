@@ -1,0 +1,4 @@
+experiment_id,strategy_a,strategy_b,metric,k,mean_diff,ci_low,ci_high,p_value,n,verdict
+E5-512,S1,S0,ndcg,10,-0.028162,-0.084265,0.022952,0.314000,113,equivalent
+E5-512,S2,S1,ndcg,10,0.086413,0.050871,0.122802,0.000000,113,significant
+E5-512,S3,S2,ndcg,10,0.037978,-0.010863,0.090008,0.135000,113,inconclusive

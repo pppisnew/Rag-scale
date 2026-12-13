@@ -1,0 +1,57 @@
+{
+  "primary_rater": "pengchao",
+  "secondary_rater": "deepseek_blind",
+  "primary_coverage": 50,
+  "secondary_coverage": 12,
+  "disagreements": [],
+  "passed": true,
+  "n_paired": 12,
+  "raw_agreement": 1.0,
+  "expected_agreement": 1.0,
+  "cohen_kappa": 1.0,
+  "gwet_ac1": 1.0,
+  "confusion_matrix_3x3": {
+    "yes": {
+      "yes": 12,
+      "partial": 0,
+      "no": 0
+    },
+    "partial": {
+      "yes": 0,
+      "partial": 0,
+      "no": 0
+    },
+    "no": {
+      "yes": 0,
+      "partial": 0,
+      "no": 0
+    }
+  },
+  "confusion_matrix_2x2": {
+    "yes": {
+      "yes": 12,
+      "not_yes": 0
+    },
+    "not_yes": {
+      "yes": 0,
+      "not_yes": 0
+    }
+  },
+  "blind_qids": [
+    "q01",
+    "q04",
+    "q06",
+    "q14",
+    "q18",
+    "q21",
+    "q26",
+    "q28",
+    "q37",
+    "q40",
+    "q48",
+    "q49"
+  ],
+  "revision_rounds": 1,
+  "revision_note": "Round 1 blind audit flagged q28 and q48 as partial; revised gold/query alignment in concepts.md and re-audited.",
+  "methodology_note": "Primary rater (pengchao) batch-approved all 50 manual queries as yes; secondary rater (deepseek_blind, temperature=0.0) audited 12 stratified items blindly with only query, gold, and 256-token source chunk."
+}
