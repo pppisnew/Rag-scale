@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>retrieval-bench 只读决策看板</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>retrieval-bench 只读决策看板</h1>
+      <p class="subtitle">MVP A 档 · 基于不可变快照 <code>out/runs/&lt;run_id&gt;/</code></p>
+    </div>
+    <div class="controls">
+      <label for="runSelect">运行快照</label>
+      <select id="runSelect"></select>
+      <span id="statusBadge" class="badge">加载中</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="bannerArea"></section>
+    <section id="kpiGrid" class="kpi-grid"></section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>E1 主表（准确率 / 双口径延迟 / 理论千次成本）</h2>
+        <div class="filters">
+          <label for="budgetFilter">分块档位</label>
+          <select id="budgetFilter">
+            <option value="all">全部 (256 / 512 / 1024)</option>
+            <option value="256">256</option>
+            <option value="512" selected>512</option>
+            <option value="1024">1024</option>
+          </select>
+          <label for="kFilter">k</label>
+          <select id="kFilter">
+            <option value="10" selected>k = 10</option>
+            <option value="5">k = 5</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="e1Table"></table>
+      </div>
+    </section>
+
+    <section class="grid-two">
+      <section class="card">
+        <h2>E1 配对显著性检验（Bootstrap）</h2>
+        <div class="table-wrap"><table id="statsE1Table"></table></div>
+      </section>
+      <section class="card">
+        <h2>E2 重排收益曲线（512 档）</h2>
+        <div class="table-wrap"><table id="e2Table"></table></div>
+      </section>
+    </section>
+
+    <section class="card">
+      <h2>质量 - 延迟 - 成本气泡图</h2>
+      <div id="figureBox" class="figure-box"></div>
+    </section>
+
+    <section class="grid-two">
+      <section class="card">
+        <div class="card-header">
+          <h2>E4 切片分析（512 档）</h2>
+          <select id="sliceFieldFilter">
+            <option value="all">全部维度</option>
+            <option value="category">category</option>
+            <option value="lang">lang</option>
+            <option value="style" selected>style</option>
+          </select>
+        </div>
+        <div class="table-wrap"><table id="slicesTable"></table></div>
+      </section>
+      <section class="card">
+        <h2>E5 合成集稳定性与配对检验</h2>
+        <div class="table-wrap"><table id="e5Table"></table></div>
+        <div class="table-wrap" style="margin-top: 12px;"><table id="statsE5Table"></table></div>
+      </section>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>逐条 Query 命中明细</h2>
+        <div class="filters">
+          <select id="qStrategy">
+            <option value="">全部策略</option>
+            <option value="S0">S0</option>
+            <option value="S1">S1</option>
+            <option value="S2">S2</option>
+            <option value="S3" selected>S3</option>
+          </select>
+          <select id="qBudget">
+            <option value="">全部分块</option>
+            <option value="256">256</option>
+            <option value="512" selected>512</option>
+            <option value="1024">1024</option>
+          </select>
+          <select id="qStyle">
+            <option value="">全部风格</option>
+            <option value="terminology">terminology</option>
+            <option value="colloquial">colloquial</option>
+          </select>
+        </div>
+      </div>
+      <p id="queryTotal" class="muted"></p>
+      <div class="table-wrap"><table id="queriesTable"></table></div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

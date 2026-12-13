@@ -389,7 +389,7 @@ def _record_budget_strategy(
     cost_row = compute_cost_row(
         strategy=strat, chunk_budget=budget, query_tokens=q_toks, candidate_tokens=c_toks,
         embed_price_per_1m=p_embed, rerank_price_per_1m=p_rerank,
-        paid_query_tokens=0, paid_candidate_tokens=0,
+        paid_query_tokens=0, paid_candidate_tokens=0, n_queries=len(queries),
     )
     m_rows = [
         _build_metric_row(
@@ -480,6 +480,7 @@ def _run_e2_block(
             strategy="S3", chunk_budget=ctx.budget, query_tokens=s2_meta["q_toks"],
             candidate_tokens=res["c_toks"], embed_price_per_1m=p_embed,
             rerank_price_per_1m=p_rerank, paid_query_tokens=0, paid_candidate_tokens=0,
+            n_queries=len(queries),
         )
         rows.append(
             {

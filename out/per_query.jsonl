@@ -162,7 +162,7 @@
 {"qid": "q12", "strategy": "S3", "chunk_budget": 256, "category": "api_usage", "lang": "en", "style": "terminology", "recall@5": 0.0, "mrr@5": 0.0, "ndcg@5": 0.0, "recall@10": 0.0, "mrr@10": 0.0, "ndcg@10": 0.0}
 {"qid": "q13", "strategy": "S3", "chunk_budget": 256, "category": "api_usage", "lang": "en", "style": "colloquial", "recall@5": 1.0, "mrr@5": 0.25, "ndcg@5": 0.264068, "recall@10": 1.0, "mrr@10": 0.25, "ndcg@10": 0.264068}
 {"qid": "q14", "strategy": "S3", "chunk_budget": 256, "category": "api_usage", "lang": "en", "style": "colloquial", "recall@5": 0.0, "mrr@5": 0.0, "ndcg@5": 0.0, "recall@10": 0.0, "mrr@10": 0.0, "ndcg@10": 0.0}
-{"qid": "q15", "strategy": "S3", "chunk_budget": 256, "category": "api_usage", "lang": "en", "style": "colloquial", "recall@5": 0.5, "mrr@5": 1.0, "ndcg@5": 0.613147, "recall@10": 1.0, "mrr@10": 1.0, "ndcg@10": 0.797723}
+{"qid": "q15", "strategy": "S3", "chunk_budget": 256, "category": "api_usage", "lang": "en", "style": "colloquial", "recall@5": 0.5, "mrr@5": 1.0, "ndcg@5": 0.613147, "recall@10": 1.0, "mrr@10": 1.0, "ndcg@10": 0.806574}
 {"qid": "q16", "strategy": "S3", "chunk_budget": 256, "category": "api_usage", "lang": "zh", "style": "terminology", "recall@5": 1.0, "mrr@5": 1.0, "ndcg@5": 1.0, "recall@10": 1.0, "mrr@10": 1.0, "ndcg@10": 1.0}
 {"qid": "q17", "strategy": "S3", "chunk_budget": 256, "category": "api_usage", "lang": "zh", "style": "terminology", "recall@5": 1.0, "mrr@5": 1.0, "ndcg@5": 1.0, "recall@10": 1.0, "mrr@10": 1.0, "ndcg@10": 1.0}
 {"qid": "q18", "strategy": "S3", "chunk_budget": 256, "category": "api_usage", "lang": "zh", "style": "terminology", "recall@5": 1.0, "mrr@5": 0.5, "ndcg@5": 0.386853, "recall@10": 1.0, "mrr@10": 0.5, "ndcg@10": 0.386853}
@@ -362,7 +362,7 @@
 {"qid": "q12", "strategy": "S3", "chunk_budget": 512, "category": "api_usage", "lang": "en", "style": "terminology", "recall@5": 1.0, "mrr@5": 1.0, "ndcg@5": 1.0, "recall@10": 1.0, "mrr@10": 1.0, "ndcg@10": 1.0}
 {"qid": "q13", "strategy": "S3", "chunk_budget": 512, "category": "api_usage", "lang": "en", "style": "colloquial", "recall@5": 1.0, "mrr@5": 0.333333, "ndcg@5": 0.306574, "recall@10": 1.0, "mrr@10": 0.333333, "ndcg@10": 0.306574}
 {"qid": "q14", "strategy": "S3", "chunk_budget": 512, "category": "api_usage", "lang": "en", "style": "colloquial", "recall@5": 0.0, "mrr@5": 0.0, "ndcg@5": 0.0, "recall@10": 0.0, "mrr@10": 0.0, "ndcg@10": 0.0}
-{"qid": "q15", "strategy": "S3", "chunk_budget": 512, "category": "api_usage", "lang": "en", "style": "colloquial", "recall@5": 0.5, "mrr@5": 0.5, "ndcg@5": 0.386853, "recall@10": 1.0, "mrr@10": 0.5, "ndcg@10": 0.580279}
+{"qid": "q15", "strategy": "S3", "chunk_budget": 512, "category": "api_usage", "lang": "en", "style": "colloquial", "recall@5": 0.5, "mrr@5": 0.5, "ndcg@5": 0.386853, "recall@10": 1.0, "mrr@10": 0.5, "ndcg@10": 0.591235}
 {"qid": "q16", "strategy": "S3", "chunk_budget": 512, "category": "api_usage", "lang": "zh", "style": "terminology", "recall@5": 1.0, "mrr@5": 1.0, "ndcg@5": 1.0, "recall@10": 1.0, "mrr@10": 1.0, "ndcg@10": 1.0}
 {"qid": "q17", "strategy": "S3", "chunk_budget": 512, "category": "api_usage", "lang": "zh", "style": "terminology", "recall@5": 1.0, "mrr@5": 0.5, "ndcg@5": 0.63093, "recall@10": 1.0, "mrr@10": 0.5, "ndcg@10": 0.63093}
 {"qid": "q18", "strategy": "S3", "chunk_budget": 512, "category": "api_usage", "lang": "zh", "style": "terminology", "recall@5": 1.0, "mrr@5": 0.5, "ndcg@5": 0.386853, "recall@10": 1.0, "mrr@10": 0.5, "ndcg@10": 0.386853}

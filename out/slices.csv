@@ -14,7 +14,7 @@ category:concept,S2,512,0.586890,10
 category:configuration,S2,512,0.750814,10
 category:multi_hop,S2,512,0.503617,10
 category:troubleshooting,S2,512,0.499228,10
-category:api_usage,S3,512,0.579149,10
+category:api_usage,S3,512,0.580244,10
 category:concept,S3,512,0.832047,10
 category:configuration,S3,512,0.869343,10
 category:multi_hop,S3,512,0.571839,10
@@ -25,7 +25,7 @@ lang:en,S1,512,0.657769,25
 lang:zh,S1,512,0.566201,25
 lang:en,S2,512,0.602782,25
 lang:zh,S2,512,0.583927,25
-lang:en,S3,512,0.636592,25
+lang:en,S3,512,0.637031,25
 lang:zh,S3,512,0.762214,25
 style:colloquial,S0,512,0.371743,25
 style:terminology,S0,512,0.690118,25
@@ -33,5 +33,5 @@ style:colloquial,S1,512,0.505298,25
 style:terminology,S1,512,0.718673,25
 style:colloquial,S2,512,0.457663,25
 style:terminology,S2,512,0.729046,25
-style:colloquial,S3,512,0.588208,25
+style:colloquial,S3,512,0.588646,25
 style:terminology,S3,512,0.810599,25

@@ -1,7 +1,7 @@
 """Pipeline orchestration services for corpus preparation, verification, and benchmark runs."""
 
 import json
-import uuid
+import os
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -24,6 +24,13 @@ from rb.eval.runner import run_experiments
 from rb.report.markdown import render_report
 from rb.report.snapshot import publish_snapshot
 from rb.report.svg_chart import render_bubble_svg
+from rb.services.run_state_service import (
+    append_trace,
+    make_run_id,
+    read_state,
+    validate_run_id,
+    write_state,
+)
 
 
 def run_fetch(
@@ -262,33 +269,40 @@ def run_pipeline(
     report_path: Path = Path("docs/report.md"),
     degrade_rerank_on_error: bool = True,
     fresh_latency: bool = False,
+    run_id: str | None = None,
 ) -> tuple[dict[str, Any], list[str], str]:
     """Run full experiment suite, render SVG and Markdown report, and publish snapshot."""
     base = root.resolve()
     env = load_env_settings(dotenv_path)
     cfg = load_config(config_path, env=env)
-    run_id = f"{datetime.now(UTC).strftime('%Y%m%dT%H%M%S')}_{uuid.uuid4().hex[:6]}"
-    snap_dir = base / "out/runs" / run_id
+    rid = validate_run_id(run_id) if run_id else make_run_id()
+    snap_dir = base / "out/runs" / rid
+    now = datetime.now(UTC).isoformat(timespec="seconds")
+    state = read_state(snap_dir) or {"run_id": rid, "created_at": now}
+    state.update({"status": "running", "stage": "experiments", "progress": 0.2,
+                  "pid": os.getpid(), "heartbeat_at": now})
+    write_state(snap_dir, state)
+    append_trace(snap_dir, "pipeline_started", {"config": str(config_path)})
     artifacts = run_experiments(
-        cfg,
-        env,
-        config_path,
-        pricing_path,
-        root_dir=base,
-        out_dir=snap_dir,
-        degrade_rerank_on_error=degrade_rerank_on_error,
-        fresh_latency=fresh_latency,
+        cfg, env, config_path, pricing_path, root_dir=base, out_dir=snap_dir,
+        degrade_rerank_on_error=degrade_rerank_on_error, fresh_latency=fresh_latency,
     )
     render_bubble_svg(artifacts["metrics_e1"], snap_dir / "figures/quality_latency_cost.svg")
     overview = _collect_overview(base, cfg)
     render_report(
-        artifacts,
-        overview=overview,
-        svg_rel_path="../out/figures/quality_latency_cost.svg",
+        artifacts, overview=overview, svg_rel_path="../out/figures/quality_latency_cost.svg",
         out_path=snap_dir / "report.md",
     )
     pub = publish_snapshot(
-        run_id, snap_dir, base / "out", base / report_path, artifacts["manifest"]
+        rid, snap_dir, base / "out", base / report_path, artifacts["manifest"]
+    )
+    done_ts = datetime.now(UTC).isoformat(timespec="seconds")
+    state.update({"status": "completed", "stage": "completed", "progress": 1.0,
+                  "heartbeat_at": done_ts, "finished_at": done_ts,
+                  "error_code": None, "error_message": None})
+    write_state(snap_dir, state)
+    append_trace(
+        snap_dir, "pipeline_completed", {"offline_mode": artifacts["manifest"]["offline_mode"]}
     )
     warnings: list[str] = []
     code = "OK"

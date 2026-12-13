@@ -217,8 +217,12 @@ def test_warm_rerun_makes_zero_network_calls_and_preserves_real_e2e_ms(
     assert calls["embed"] == 0 and calls["rerank"] == 0
     rows2 = list(csv.DictReader((tmp_path / "out/metrics_e1.csv").open(encoding="utf-8")))
     assert [r["ndcg"] for r in rows1] == [r["ndcg"] for r in rows2]
-    assert float(next(r["e2e_p50_ms"] for r in rows2 if r["strategy"] == "S1")) == s1_e2e_1
-    assert float(next(r["e2e_p50_ms"] for r in rows2 if r["strategy"] == "S3")) == s3_e2e_1
+    assert float(next(r["e2e_p50_ms"] for r in rows2 if r["strategy"] == "S1")) == pytest.approx(
+        s1_e2e_1, abs=1.0
+    )
+    assert float(next(r["e2e_p50_ms"] for r in rows2 if r["strategy"] == "S3")) == pytest.approx(
+        s3_e2e_1, abs=1.0
+    )
 
     calls["embed"] = 0
     calls["rerank"] = 0

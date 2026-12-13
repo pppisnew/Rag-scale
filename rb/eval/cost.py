@@ -27,14 +27,19 @@ def compute_cost_row(
     rerank_price_per_1m: float,
     paid_query_tokens: int,
     paid_candidate_tokens: int,
+    n_queries: int = 1,
 ) -> dict[str, Any]:
-    """Compute theoretical and actual paid cost per 1,000 queries in CNY."""
+    """Compute theoretical and actual paid cost per 1,000 queries in CNY.
+
+    ``query_tokens`` and ``candidate_tokens`` are totals accumulated across ``n_queries`` queries.
+    """
+    denom = max(int(n_queries), 1) * 1000.0
     theory = (
         (query_tokens * embed_price_per_1m) + (candidate_tokens * rerank_price_per_1m)
-    ) / 1000.0
+    ) / denom
     paid = (
         (paid_query_tokens * embed_price_per_1m) + (paid_candidate_tokens * rerank_price_per_1m)
-    ) / 1000.0
+    ) / denom
     return {
         "strategy": strategy,
         "chunk_budget": chunk_budget,
