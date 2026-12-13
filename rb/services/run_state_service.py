@@ -12,7 +12,7 @@ from typing import Any
 
 from rb.config import load_config, load_env_settings
 from rb.corpus.fetch import atomic_write_text
-from rb.errors import StateConflictError
+from rb.errors import ConfigError, StateConflictError
 
 _RUN_ID_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 
@@ -162,8 +162,15 @@ def start_async_run(
     dotenv_path: Path | None = None,
     report_path: Path = Path("docs/report.md"),
     fresh_latency: bool = False,
+    exp: str | None = None,
 ) -> dict[str, Any]:
-    """Validate config, initialize state.json, and spawn a detached worker subprocess."""
+    """Validate config/exp, initialize state.json, and spawn a detached worker subprocess."""
+    exp_mode = "all" if exp is None else str(exp).strip().lower()
+    if exp_mode not in {"all", "e1", "e2", "e4", "e5"}:
+        raise ConfigError(
+            f"Unsupported exp '{exp}', allowed: all, e1, e2, e4, e5",
+            code="ERR_CONFIG_INVALID",
+        )
     base = root.resolve()
     cfg_abs = config_path if config_path.is_absolute() else (base / config_path)
     pricing_abs = pricing_path if pricing_path.is_absolute() else (base / pricing_path)
@@ -175,16 +182,16 @@ def start_async_run(
     now = _now_iso()
     state: dict[str, Any] = {
         "run_id": run_id, "status": "running", "stage": "starting", "progress": 0.0,
-        "pid": None, "created_at": now, "heartbeat_at": now,
+        "pid": None, "exp": exp_mode, "created_at": now, "heartbeat_at": now,
         "error_code": None, "error_message": None,
     }
     write_state(snap_dir, state)
-    append_trace(snap_dir, "async_run_queued", {"config": str(cfg_abs)})
+    append_trace(snap_dir, "async_run_queued", {"config": str(cfg_abs), "exp": exp_mode})
     upsert_run_index(base / "out", {"run_id": run_id, "status": "running", "created_at": now})
     cmd = [
         sys.executable, "-m", "rb.services.run_worker",
         "--run-id", run_id, "--config", str(cfg_abs), "--pricing", str(pricing_abs),
-        "--root", str(base), "--report", str(report_abs),
+        "--root", str(base), "--report", str(report_abs), "--exp", exp_mode,
     ]
     if dotenv_path is not None:
         dot_abs = dotenv_path if dotenv_path.is_absolute() else (base / dotenv_path)

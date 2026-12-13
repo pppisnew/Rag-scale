@@ -93,6 +93,9 @@ def _build_parser() -> argparse.ArgumentParser:
         )
         if name == "run":
             rp.add_argument(
+                "--exp", default="all", help="Experiment filter: all, e1, e2, e4, or e5"
+            )
+            rp.add_argument(
                 "--async", dest="run_async", action="store_true",
                 help="Start run asynchronously in background and return run_id immediately",
             )
@@ -174,15 +177,16 @@ def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], list[str], str,
     if args.command == "verify":
         return _dispatch_verify(args)
     if args.command in ("run", "report"):
+        exp = str(getattr(args, "exp", "all"))
         if args.command == "run" and bool(getattr(args, "run_async", False)):
             state = start_async_run(
                 args.config, args.pricing, root=args.root, dotenv_path=args.dotenv,
-                report_path=args.report, fresh_latency=bool(args.fresh_latency),
+                report_path=args.report, fresh_latency=bool(args.fresh_latency), exp=exp,
             )
             return state, [], "OK", 0
         data, warnings, code = run_pipeline(
             args.config, args.pricing, root=args.root, dotenv_path=args.dotenv,
-            report_path=args.report, fresh_latency=bool(args.fresh_latency),
+            report_path=args.report, fresh_latency=bool(args.fresh_latency), exp=exp,
         )
         return data, warnings, code, 0
     if args.command == "status":

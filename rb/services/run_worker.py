@@ -26,6 +26,7 @@ def _build_worker_parser() -> argparse.ArgumentParser:
     p.add_argument("--report", type=Path, required=True)
     p.add_argument("--dotenv", type=Path, default=None)
     p.add_argument("--fresh-latency", action="store_true")
+    p.add_argument("--exp", default="all")
     return p
 
 
@@ -74,6 +75,7 @@ def main(argv: list[str] | None = None) -> int:
             report_path=args.report,
             fresh_latency=bool(args.fresh_latency),
             run_id=args.run_id,
+            exp=str(args.exp),
         )
         return 0
     except RBError as exc:

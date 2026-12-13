@@ -57,7 +57,7 @@ MCP Server 启动命令：`rb-mcp`（或 `.venv/bin/python -m adapters.mcp.serve
 | 环境体检 | `rb doctor --json [--probe]` | `rb_doctor(config_path, probe, root)` | 零副作用探测依赖与密钥 |
 | 幂等初始化 | `rb init --json` | `rb_init(root)` | 创建目录与模板，跳过已存在文件 |
 | 原子分步 | `rb fetch/clean/chunk/verify/report --json` | `rb_run_step(step, config_path, root)` | 仅限白名单 5 步 |
-| 异步启动实验 | `rb run --async --json` | `rb_start_experiment(config_path, pricing_path, root, fresh_latency)` | 立即写 `state.json` 并返回 `run_id` |
+| 异步启动实验 | `rb run [--exp all\|e1\|e2\|e4\|e5] --async --json` | `rb_start_experiment(config_path, pricing_path, root, fresh_latency, exp)` | 立即写 `state.json` 并返回 `run_id` |
 | 非阻塞状态轮询 | `rb status --run-id <id> --json` | `rb_get_status(run_id, root)` | 含 PID 存活与心跳超时 `failed_stale` 自检 |
 | DoD / AC 验收 | `rb verify --json` + `scripts/selftest.py` | `rb_verify_ac(run_id, root)` | 校验产物、SHA-256 指纹、5 条局限与 DoD-6 |
 | 结果摘要 | 读取 `out/runs/<run_id>/` | `rb_get_summary(run_id, root)` | 返回 E1/E2/E5、配对显著性与 manifest |

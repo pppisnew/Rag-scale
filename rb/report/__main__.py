@@ -63,7 +63,12 @@ def main(argv: list[str] | None = None) -> int:
         out_dir=snap_dir,
         fresh_latency=args.fresh_latency,
     )
-    render_bubble_svg(artifacts["metrics_e1"], snap_dir / "figures/quality_latency_cost.svg")
+    render_bubble_svg(
+        artifacts["metrics_e1"],
+        snap_dir / "figures/quality_latency_cost.svg",
+        metrics_e2=artifacts.get("metrics_e2"),
+        default_rerank_pool=cfg.strategies.rerank_pool,
+    )
     overview = collect_overview(root, cfg)
     render_report(
         artifacts,

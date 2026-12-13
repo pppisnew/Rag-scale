@@ -1,15 +1,20 @@
 """M5.5 dual-channel tests: async run/status, stale PID, stdio MCP, and read-only Web UI."""
 
 import asyncio
+import csv
 import json
+import sys
 import time
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
 
 from adapters.cli.main import main as cli_main
 from adapters.http.app import create_app
 from adapters.mcp.server import create_mcp_server
+from rb.report.svg_chart import render_bubble_svg
 from tests.test_m05_e2e import _setup_mini_repo
 
 
@@ -191,3 +196,93 @@ def test_http_read_only_dashboard_and_api_contract(tmp_path: Path) -> None:
     # Read-only guarantee & unknown run error handling
     assert client.post("/api/v1/runs").status_code == 405
     assert client.get("/api/v1/runs/no_such_run/summary").status_code == 404
+
+
+def test_mcp_real_stdio_subprocess_handshake(tmp_path: Path) -> None:
+    cfg_path = _setup_mini_repo(tmp_path)
+
+    async def _run_handshake() -> tuple[set[str], dict]:
+        params = StdioServerParameters(
+            command=sys.executable,
+            args=["-m", "adapters.mcp.server"],
+            cwd=str(Path(__file__).resolve().parent.parent),
+        )
+        async with stdio_client(params) as (read_stream, write_stream):
+            async with ClientSession(read_stream, write_stream) as session:
+                await session.initialize()
+                tools_res = await session.list_tools()
+                names = {t.name for t in tools_res.tools}
+                call_res = await session.call_tool(
+                    "rb_doctor",
+                    {"config_path": str(cfg_path), "root": str(tmp_path)},
+                )
+                return names, _parse_mcp_payload(call_res)
+
+    tool_names, doc_env = asyncio.run(_run_handshake())
+    assert len(tool_names) == 7
+    assert "rb_start_experiment" in tool_names
+    assert doc_env["schema_version"] == "1.0"
+    assert doc_env["status"] == "ok"
+
+
+def test_cli_run_exp_filter_and_invalid_exp(tmp_path: Path, capsys: object) -> None:
+    cfg_path = _setup_mini_repo(tmp_path)
+    rc_bad = cli_main(
+        [
+            "run", "--config", str(cfg_path), "--pricing", str(tmp_path / "configs/pricing.json"),
+            "--root", str(tmp_path), "--exp", "invalid_exp", "--json",
+        ]
+    )
+    assert rc_bad == 2
+    bad_env = json.loads(capsys.readouterr().out)  # type: ignore[attr-defined]
+    assert bad_env["code"] == "ERR_CONFIG_INVALID"
+
+    rc_e1 = cli_main(
+        [
+            "run", "--config", str(cfg_path), "--pricing", str(tmp_path / "configs/pricing.json"),
+            "--root", str(tmp_path), "--dotenv", str(tmp_path / "missing.env"),
+            "--exp", "e1", "--json",
+        ]
+    )
+    assert rc_e1 == 0
+    _ = capsys.readouterr()  # type: ignore[attr-defined]
+    e1_rows = list(csv.DictReader((tmp_path / "out/metrics_e1.csv").open(encoding="utf-8")))
+    e2_rows = list(csv.DictReader((tmp_path / "out/metrics_e2.csv").open(encoding="utf-8")))
+    assert len(e1_rows) > 0
+    assert len(e2_rows) == 0
+    assert not (tmp_path / "out/metrics_e5.csv").exists()
+
+
+def test_bubble_svg_includes_e2_extra_pools_without_pareto_line(tmp_path: Path) -> None:
+    e1 = [
+        {
+            "strategy": "S0", "chunk_budget": 512, "k": 10,
+            "ndcg": "0.53", "e2e_p95_ms": "0.7", "theory_cost_per_1k": "0.0",
+        },
+        {
+            "strategy": "S3", "chunk_budget": 512, "k": 10,
+            "ndcg": "0.70", "e2e_p95_ms": "1316.0", "theory_cost_per_1k": "0.2874",
+        },
+    ]
+    e2 = [
+        {
+            "rerank_pool": 10, "chunk_budget": 512,
+            "ndcg@10": "0.683", "e2e_p95_ms": "1036.0", "theory_cost_per_1k": "0.1506",
+        },
+        {
+            "rerank_pool": 20, "chunk_budget": 512,
+            "ndcg@10": "0.700", "e2e_p95_ms": "1316.0", "theory_cost_per_1k": "0.2874",
+        },
+        {
+            "rerank_pool": 50, "chunk_budget": 512,
+            "ndcg@10": "0.708", "e2e_p95_ms": "2394.0", "theory_cost_per_1k": "0.6800",
+        },
+    ]
+    svg = render_bubble_svg(
+        e1, tmp_path / "chart.svg", metrics_e2=e2, default_rerank_pool=20
+    )
+    assert "S3-512-P10" in svg
+    assert "S3-512-P50" in svg
+    assert "S3-512-P20" not in svg
+    assert "<polyline" not in svg
+    assert "<path" not in svg

@@ -23,7 +23,7 @@ from rb.config import AppConfig, EnvSettings, ExperimentsConfig
 from rb.corpus.chunk import active_tokenizer_name
 from rb.corpus.fetch import atomic_write_text
 from rb.corpus.validate import load_queries_jsonl
-from rb.errors import ValidationError
+from rb.errors import ConfigError, ValidationError
 from rb.eval.cost import compute_cost_row, load_pricing
 from rb.eval.latency import measure_serial_ms, summarize_latencies
 from rb.eval.metrics import evaluate_query_rows
@@ -351,13 +351,17 @@ def _aggregate_slices(
 
 
 def _build_contexts(
-    cfg: AppConfig, root_dir: Path, client: SiliconFlowClient, allow_placeholder: bool
+    cfg: AppConfig,
+    root_dir: Path,
+    client: SiliconFlowClient,
+    allow_placeholder: bool,
+    budgets: tuple[int, ...] | None = None,
 ) -> dict[int, BudgetContext]:
-    budgets = sorted(
-        {*cfg.experiments.e1.budgets, cfg.experiments.e2.budget, cfg.experiments.e5.budget}
+    target_budgets = budgets or tuple(
+        sorted({*cfg.experiments.e1.budgets, cfg.experiments.e2.budget, cfg.experiments.e5.budget})
     )
     contexts: dict[int, BudgetContext] = {}
-    for budget in budgets:
+    for budget in target_budgets:
         chunks = json.loads((root_dir / f"data/chunks_{budget}.json").read_text(encoding="utf-8"))
         text_map = {str(c["chunk_id"]): str(c["text"]) for c in chunks}
         contexts[budget] = BudgetContext(
@@ -603,22 +607,47 @@ def _prepare_runtime(
     return p_embed, p_rerank, allow_placeholder, cache, client
 
 
-def run_experiments(
-    cfg: AppConfig, env: EnvSettings, config_path: Path, pricing_path: Path,
-    *, root_dir: Path, out_dir: Path, degrade_rerank_on_error: bool = True,
-    fresh_latency: bool = False,
-) -> dict[str, Any]:
-    """Run configured experiments and write CSV, JSONL, and manifest artifacts."""
-    out_dir.mkdir(parents=True, exist_ok=True)
-    p_embed, p_rerank, allow_placeholder, cache, client = _prepare_runtime(cfg, env, pricing_path)
+def _normalize_exp_filter(exp: str | None) -> str:
+    val = "all" if exp is None else str(exp).strip().lower()
+    if val not in {"all", "e1", "e2", "e4", "e5"}:
+        raise ConfigError(
+            f"Unsupported exp '{exp}', allowed: all, e1, e2, e4, e5",
+            code="ERR_CONFIG_INVALID",
+        )
+    return val
+
+
+def _select_budgets_for_exp(cfg: AppConfig, exp_mode: str) -> tuple[int, ...]:
+    if exp_mode == "e1":
+        return tuple(sorted(set(cfg.experiments.e1.budgets)))
+    if exp_mode in {"e2", "e4"}:
+        return (cfg.experiments.e2.budget,)
+    if exp_mode == "e5":
+        return (cfg.experiments.e5.budget,)
+    return tuple(
+        sorted({*cfg.experiments.e1.budgets, cfg.experiments.e2.budget, cfg.experiments.e5.budget})
+    )
+
+
+def _run_manual_suite(
+    cfg: AppConfig, root_dir: Path, contexts: dict[int, BudgetContext],
+    client: SiliconFlowClient, cache: CacheStore | None, allow_placeholder: bool,
+    p_embed: float, p_rerank: float, degrade_rerank_on_error: bool,
+    fresh_latency: bool, exp_mode: str,
+) -> tuple[
+    list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]],
+    list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], bool,
+]:
     manual_queries = load_queries_jsonl(root_dir / cfg.queries.manual)
     q_texts = [str(q["query"]) for q in manual_queries]
     q_embed_ms, q_toks = _measure_query_embed_e2e(
         q_texts, client, cache, cfg, allow_placeholder, fresh_latency
     )
-    contexts = _build_contexts(cfg, root_dir, client, allow_placeholder)
+    budgets = (
+        cfg.experiments.e1.budgets if exp_mode in {"all", "e1"} else (cfg.experiments.e2.budget,)
+    )
     m_e1, s_e1, pq_e1, c_rows, s2_meta_map, s3_degraded = [], [], [], [], {}, False
-    for budget in cfg.experiments.e1.budgets:
+    for budget in budgets:
         mr, sr, pqr, cr, s2_meta, deg = _run_budget_eval(
             cfg, contexts[budget], manual_queries, q_embed_ms, q_toks,
             client, cache, allow_placeholder, p_embed, p_rerank,
@@ -631,18 +660,51 @@ def run_experiments(
         s2_meta_map[budget] = s2_meta
         s3_degraded = s3_degraded or deg
     e2_b = cfg.experiments.e2.budget
-    e2_rows = _run_e2_block(
-        cfg, contexts[e2_b], manual_queries, s2_meta_map[e2_b], client, cache,
-        p_embed, p_rerank, allow_placeholder, degrade_rerank_on_error, fresh_latency,
+    e2_rows = (
+        _run_e2_block(
+            cfg, contexts[e2_b], manual_queries, s2_meta_map[e2_b], client, cache,
+            p_embed, p_rerank, allow_placeholder, degrade_rerank_on_error, fresh_latency,
+        )
+        if exp_mode in {"all", "e2"} else []
     )
-    slice_rows = _aggregate_slices(pq_e1, e2_b, cfg.experiments.e4.slice_by)
-    e5_metrics, e5_stats = _run_e5_if_present(
-        cfg, root_dir, contexts, client, cache, allow_placeholder, p_embed, p_rerank,
-        degrade_rerank_on_error, fresh_latency,
+    slice_rows = (
+        _aggregate_slices(pq_e1, e2_b, cfg.experiments.e4.slice_by)
+        if exp_mode in {"all", "e4"} else []
+    )
+    return m_e1, s_e1, e2_rows, slice_rows, c_rows, pq_e1, s3_degraded
+
+
+def run_experiments(
+    cfg: AppConfig, env: EnvSettings, config_path: Path, pricing_path: Path,
+    *, root_dir: Path, out_dir: Path, degrade_rerank_on_error: bool = True,
+    fresh_latency: bool = False, exp: str | None = None,
+) -> dict[str, Any]:
+    """Run configured experiments (all, e1, e2, e4, or e5) and write CSV/JSONL/manifest."""
+    exp_mode = _normalize_exp_filter(exp)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    p_embed, p_rerank, allow_placeholder, cache, client = _prepare_runtime(cfg, env, pricing_path)
+    contexts = _build_contexts(
+        cfg, root_dir, client, allow_placeholder, _select_budgets_for_exp(cfg, exp_mode)
+    )
+    m_e1, s_e1, e2_rows, slice_rows, c_rows, pq_e1, s3_degraded = (
+        ([], [], [], [], [], [], False)
+        if exp_mode == "e5"
+        else _run_manual_suite(
+            cfg, root_dir, contexts, client, cache, allow_placeholder,
+            p_embed, p_rerank, degrade_rerank_on_error, fresh_latency, exp_mode,
+        )
+    )
+    e5_metrics, e5_stats = (
+        _run_e5_if_present(
+            cfg, root_dir, contexts, client, cache, allow_placeholder,
+            p_embed, p_rerank, degrade_rerank_on_error, fresh_latency,
+        )
+        if exp_mode in {"all", "e5"} else ([], [])
     )
     manifest = _build_manifest(
         cfg, config_path, root_dir, allow_placeholder, s3_degraded, fresh_latency
     )
+    manifest["exp_filter"] = exp_mode
     _write_all_outputs(
         out_dir, m_e1, s_e1, e2_rows, slice_rows, c_rows, e5_metrics, e5_stats, pq_e1, manifest
     )

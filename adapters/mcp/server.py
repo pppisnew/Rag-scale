@@ -106,13 +106,18 @@ def _register_run_tools(mcp: MCPServer, default_root: Path) -> None:
         pricing_path: str = "configs/pricing.json",
         root: str = "",
         fresh_latency: bool = False,
+        exp: str = "all",
     ) -> dict[str, Any]:
-        """Start benchmark execution asynchronously and return run_id immediately."""
+        """Start benchmark execution asynchronously (all|e1|e2|e4|e5) and return run_id."""
         base = _resolve_root(default_root, root)
         cfg, pricing = _resolve_under(base, config_path), _resolve_under(base, pricing_path)
         return _safe_call(
             lambda: (
-                start_async_run(cfg, pricing, root=base, fresh_latency=fresh_latency), [], "OK"
+                start_async_run(
+                    cfg, pricing, root=base, fresh_latency=fresh_latency, exp=exp
+                ),
+                [],
+                "OK",
             )
         )
 

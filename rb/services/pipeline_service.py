@@ -270,8 +270,9 @@ def run_pipeline(
     degrade_rerank_on_error: bool = True,
     fresh_latency: bool = False,
     run_id: str | None = None,
+    exp: str | None = None,
 ) -> tuple[dict[str, Any], list[str], str]:
-    """Run full experiment suite, render SVG and Markdown report, and publish snapshot."""
+    """Run full or filtered experiment suite, render SVG and Markdown report, publish snapshot."""
     base = root.resolve()
     env = load_env_settings(dotenv_path)
     cfg = load_config(config_path, env=env)
@@ -282,12 +283,17 @@ def run_pipeline(
     state.update({"status": "running", "stage": "experiments", "progress": 0.2,
                   "pid": os.getpid(), "heartbeat_at": now})
     write_state(snap_dir, state)
-    append_trace(snap_dir, "pipeline_started", {"config": str(config_path)})
+    append_trace(snap_dir, "pipeline_started", {"config": str(config_path), "exp": exp or "all"})
     artifacts = run_experiments(
         cfg, env, config_path, pricing_path, root_dir=base, out_dir=snap_dir,
-        degrade_rerank_on_error=degrade_rerank_on_error, fresh_latency=fresh_latency,
+        degrade_rerank_on_error=degrade_rerank_on_error, fresh_latency=fresh_latency, exp=exp,
     )
-    render_bubble_svg(artifacts["metrics_e1"], snap_dir / "figures/quality_latency_cost.svg")
+    render_bubble_svg(
+        artifacts["metrics_e1"],
+        snap_dir / "figures/quality_latency_cost.svg",
+        metrics_e2=artifacts.get("metrics_e2"),
+        default_rerank_pool=cfg.strategies.rerank_pool,
+    )
     overview = _collect_overview(base, cfg)
     render_report(
         artifacts, overview=overview, svg_rel_path="../out/figures/quality_latency_cost.svg",
