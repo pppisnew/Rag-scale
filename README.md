@@ -14,7 +14,7 @@
   - 在 **口语化提问**（`n=25`）下，`S1` 将 `nDCG@10` 从 `S0` 的 `0.371743` 提升至 `0.505298`（全量 `e2e P95 = 661.173 ms`，理论千次成本 `0.0023 元`）；叠加 `S3` 重排可升至 `0.588646`。
   - 全量 `E1-512` 下，`S3 vs S2` 的 `nDCG@10` 均值差为 `0.106268`（95% CI `[0.042073, 0.173984]`，`p = 0.001000`，`n = 50`，`verdict = significant`），代价为 `e2e P95 = 1316.658 ms`、理论千次成本 `0.2874 元`。
 - **假设检验**：**H1 证伪**（手工集三档 `S2 vs S1` 均落入 `equivalent` 且方向不一致）；**H2 成立**（512 档重排池在 `P50` 达峰 `0.708527` 后于 `P100` 回落至 `0.702139`，单位延迟性价比拐点在 `P10`）；**H3 成立**（术语类与口语类四策略排序翻转）。
-- 核心报告与归档：[docs/report.md](docs/report.md) · [docs/decisions.md](docs/decisions.md) · [docs/releases/v1.0.md](docs/releases/v1.0.md)
+- 核心报告与归档：[docs/report.md](docs/report.md) · [docs/decisions.md](docs/decisions.md) · [docs/releases/v1.0.md](docs/releases/v1.0.md) · [docs/releases/v2.0.md](docs/releases/v2.0.md)
 
 ---
 
