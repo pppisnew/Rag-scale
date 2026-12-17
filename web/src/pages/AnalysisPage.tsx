@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { EChartsCoreOption } from "echarts";
 import { EChart } from "../components/EChart";
 import { STRATEGY_COLORS, VerdictBadge } from "../components/Badges";
+import { SegmentedControl } from "../components/ui/SegmentedControl";
 import type { E2Row, MetricRow, SliceRow, StatRow } from "../lib/types";
 
 interface AnalysisPageProps {
@@ -147,7 +148,7 @@ export function AnalysisPage({
             </thead>
             <tbody className="divide-y divide-[var(--border-color)] tabular-nums">
               {[...statsE1, ...statsE5].map((r, i) => (
-                <tr key={`${r.experiment_id}-${r.strategy_a}-${i}`}>
+                <tr key={`${r.experiment_id}-${r.strategy_a}-${i}`} className="hover:bg-[var(--surface-subtle)]/70 transition-colors">
                   <td className="py-1.5 pr-3 font-medium">{r.experiment_id}</td>
                   <td className="py-1.5 px-2">{r.strategy_a} vs {r.strategy_b}</td>
                   <td className="py-1.5 px-2 text-right font-semibold">{r.mean_diff}</td>
@@ -169,22 +170,19 @@ export function AnalysisPage({
         </div>
 
         <div className="panel p-4">
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <h2 className="text-sm font-semibold">E4 切片策略对比（512 档）</h2>
-            <div className="flex gap-1 text-xs">
-              {(["style", "category", "lang"] as const).map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  onClick={() => setSliceDim(d)}
-                  className={`px-2.5 py-1 rounded-md border ${
-                    sliceDim === d ? "bg-blue-600 text-white border-blue-600" : "border-[var(--border-color)]"
-                  }`}
-                >
-                  {d}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              value={sliceDim}
+              onChange={setSliceDim}
+              size="xs"
+              ariaLabel="选择切片维度"
+              options={[
+                { value: "style", label: "提问风格" },
+                { value: "category", label: "类别" },
+                { value: "lang", label: "语言" },
+              ]}
+            />
           </div>
           <EChart option={sliceOption} dark={dark} height={310} />
         </div>
@@ -207,9 +205,14 @@ export function AnalysisPage({
               </thead>
               <tbody className="divide-y divide-[var(--border-color)]">
                 {metricsE5.filter((r) => r.k === "10").map((r) => (
-                  <tr key={r.experiment_id}>
+                  <tr key={r.experiment_id} className="hover:bg-[var(--surface-subtle)]/70 transition-colors">
                     <td className="py-1.5 pr-3 font-medium">{r.experiment_id}</td>
-                    <td className="py-1.5 px-2 font-semibold">{r.strategy}</td>
+                    <td className="py-1.5 px-2">
+                      <span className="inline-flex items-center gap-1.5 font-semibold">
+                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: STRATEGY_COLORS[r.strategy] }} />
+                        {r.strategy}
+                      </span>
+                    </td>
                     <td className="py-1.5 px-2 text-right">{r.n}</td>
                     <td className="py-1.5 px-2 text-right">{r.recall}</td>
                     <td className="py-1.5 px-2 text-right">{r.mrr}</td>

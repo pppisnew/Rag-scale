@@ -74,12 +74,13 @@ cp .env.example .env
 .venv/bin/rb serve --host 127.0.0.1 --port 8765 --readonly
 ```
 
-浏览器打开 `http://127.0.0.1:8765`，提供 5 大视图（支持浅/深色切换）：
+浏览器打开 `http://127.0.0.1:8765`，提供 6 大视图（支持浅/深色切换）：
 - **Overview**：KPI 卡片、H1–H3 假设判定、ECharts 交互式气泡图（点击气泡下钻）与 E1 主表。
 - **Analysis**：E1/E5 配对 Bootstrap 置信区间森林图、E2 重排池双轴拐点图、E4 切片柱状图。
 - **Compare (Diff)**：跨 Run 对比全局指标 Δ、胜/平/负分布条及逐条变化明细。
 - **Bad Cases**：自动根因归类（`召回遗漏` / `重排掉分` / `RRF 拖累` / `排序靠后`）与 S0–S3 Top-10 召回下钻（旧 `v1.0` 快照自动从本地 SQLite 缓存零费回放）。
 - **Runs & Logs**：快照管理、新建实验抽屉（含运行前缓存命中与费用预估）、SSE 实时进度/日志流与手动「设为基线」。
+- **Docs & QA**：交互式使用引导（4 步快速上手、5 大视图导览、策略/指标速查与可复制 CLI 命令）与常见 QA（基于 `docs/qa.json` 与 `/api/v1/qa` 持久化读写，支持搜索、分类筛选、轻量 Markdown 渲染与抽屉式增删改，`--readonly` 自动只读）。
 
 > 开发者若修改了 `web/src/`，在 `web/` 下执行 `npm install && npm run build` 即可重新生成 `adapters/web/dist/`。
 

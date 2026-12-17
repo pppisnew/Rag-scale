@@ -30,6 +30,18 @@ export function apiPost<T>(path: string, payload?: unknown): Promise<T> {
   });
 }
 
+export function apiPut<T>(path: string, payload?: unknown): Promise<T> {
+  return request<T>(path, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: payload === undefined ? undefined : JSON.stringify(payload),
+  });
+}
+
+export function apiDelete<T>(path: string): Promise<T> {
+  return request<T>(path, { method: "DELETE" });
+}
+
 export function parseHashRoute(): HashRoute {
   const raw = window.location.hash.replace(/^#\/?/, "");
   const [pathPart, queryPart] = raw.split("?");
@@ -49,9 +61,12 @@ export function parseHashRoute(): HashRoute {
     tab = "badcases";
   } else if (segs[0] === "runs") {
     tab = "runs";
+  } else if (segs[0] === "docs") {
+    tab = "docs";
   }
 
   const budgetVal = params.get("budget");
+  const sectionParam = params.get("section");
   return {
     tab,
     runId,
@@ -59,6 +74,7 @@ export function parseHashRoute(): HashRoute {
     budget: budgetVal ? Number(budgetVal) : undefined,
     a: params.get("a") || undefined,
     b: params.get("b") || undefined,
+    docSection: tab === "docs" && sectionParam === "qa" ? "qa" : undefined,
   };
 }
 
@@ -76,6 +92,12 @@ export function buildHash(route: HashRoute): string {
     if (route.budget) p.set("budget", String(route.budget));
     const q = p.toString();
     return `#/compare${q ? `?${q}` : ""}`;
+  }
+  if (route.tab === "docs") {
+    if (route.runId) p.set("run", route.runId);
+    if (route.docSection === "qa") p.set("section", "qa");
+    const q = p.toString();
+    return `#/docs${q ? `?${q}` : ""}`;
   }
   if (route.runId) p.set("run", route.runId);
   const q = p.toString();

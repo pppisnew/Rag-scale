@@ -204,7 +204,7 @@ export interface QueryHitsDetail {
   summary_markdown: string;
 }
 
-export type RouteTab = "overview" | "analysis" | "compare" | "badcases" | "runs";
+export type RouteTab = "overview" | "analysis" | "compare" | "badcases" | "runs" | "docs";
 
 export interface HashRoute {
   tab: RouteTab;
@@ -213,4 +213,19 @@ export interface HashRoute {
   budget?: number;
   a?: string;
   b?: string;
+  docSection?: "guide" | "qa";
+}
+
+export interface QaItem {
+  id: string;
+  question: string;
+  answer: string;
+  category: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface QaListResponse {
+  items: QaItem[];
+  categories: string[];
 }

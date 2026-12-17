@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Database, Loader2 } from "lucide-react";
 import { apiGet } from "../lib/api";
 import type { BadCasesResult, QueryHitsDetail } from "../lib/types";
 import { RootCauseBadge, STRATEGY_COLORS } from "../components/Badges";
+import { Select } from "../components/ui/Select";
 
 interface BadCasesPageProps {
   runId: string;
@@ -39,15 +40,19 @@ export function BadCasesPage({
     apiGet<BadCasesResult>(`/api/v1/runs/${encodeURIComponent(runId)}/badcases?${params}`)
       .then((res) => {
         setListData(res);
-        if (!selectedQid && res.items.length > 0) {
-          setSelectedQid(res.items[0].qid);
-        }
+        setSelectedQid((prev) => {
+          if (prev && res.items.some((it) => it.qid === prev)) return prev;
+          return res.items[0]?.qid || "";
+        });
       })
       .finally(() => setLoadingList(false));
   }, [runId, budget, strategy, causeFilter]);
 
   useEffect(() => {
-    if (!runId || !selectedQid) return;
+    if (!runId || !selectedQid) {
+      setDetail(null);
+      return;
+    }
     setLoadingDetail(true);
     apiGet<QueryHitsDetail>(
       `/api/v1/runs/${encodeURIComponent(runId)}/queries/${encodeURIComponent(selectedQid)}/hits?budget=${budget}`
@@ -59,6 +64,30 @@ export function BadCasesPage({
       .finally(() => setLoadingDetail(false));
   }, [runId, selectedQid, budget]);
 
+  const budgetOptions = useMemo(
+    () =>
+      [256, 512, 1024].map((b) => ({
+        value: String(b),
+        label: `${b} tokens`,
+      })),
+    []
+  );
+
+  const strategyOptions = useMemo(
+    () =>
+      ["S0", "S1", "S2", "S3"].map((s) => ({
+        value: s,
+        label: `排序主看 ${s}`,
+        leading: (
+          <span
+            className="w-2 h-2 rounded-full shrink-0"
+            style={{ backgroundColor: STRATEGY_COLORS[s] }}
+          />
+        ),
+      })),
+    []
+  );
+
   return (
     <div className="space-y-4">
       <div className="panel p-4 flex flex-wrap items-center justify-between gap-3">
@@ -66,8 +95,10 @@ export function BadCasesPage({
           <button
             type="button"
             onClick={() => setCauseFilter("")}
-            className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${
-              causeFilter === "" ? "bg-blue-600 text-white border-blue-600" : "border-[var(--border-color)]"
+            className={`h-7 px-2.5 rounded-full text-xs font-medium border transition-colors inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/35 ${
+              causeFilter === ""
+                ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                : "bg-[var(--surface-card)] border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
             }`}
           >
             全部 ({listData ? Object.values(listData.cause_counts).reduce((a, b) => a + b, 0) : 0})
@@ -78,8 +109,10 @@ export function BadCasesPage({
                 key={cause}
                 type="button"
                 onClick={() => setCauseFilter(cause)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${
-                  causeFilter === cause ? "bg-blue-600 text-white border-blue-600" : "border-[var(--border-color)]"
+                className={`h-7 px-2.5 rounded-full text-xs font-medium border transition-colors inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/35 ${
+                  causeFilter === cause
+                    ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                    : "bg-[var(--surface-card)] border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
                 }`}
               >
                 {cause} ({cnt})
@@ -88,30 +121,33 @@ export function BadCasesPage({
         </div>
 
         <div className="flex items-center gap-2 text-xs">
-          <select
-            value={budget}
-            onChange={(e) => setBudget(Number(e.target.value))}
-            className="rounded-lg border border-[var(--border-color)] bg-[var(--surface-bg)] px-2.5 py-1"
-          >
-            {[256, 512, 1024].map((b) => (
-              <option key={b} value={b}>{b} tokens</option>
-            ))}
-          </select>
-          <select
+          <Select
+            value={String(budget)}
+            onChange={(v) => setBudget(Number(v))}
+            options={budgetOptions}
+            size="sm"
+            align="right"
+            className="w-[120px]"
+            ariaLabel="选择分块档位"
+          />
+          <Select
             value={strategy}
-            onChange={(e) => setStrategy(e.target.value)}
-            className="rounded-lg border border-[var(--border-color)] bg-[var(--surface-bg)] px-2.5 py-1"
-          >
-            {["S0", "S1", "S2", "S3"].map((s) => (
-              <option key={s} value={s}>排序主看 {s}</option>
-            ))}
-          </select>
+            onChange={setStrategy}
+            options={strategyOptions}
+            size="sm"
+            align="right"
+            className="w-[140px]"
+            ariaLabel="选择排序主看策略"
+          />
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div className="lg:col-span-5 panel p-3 max-h-[700px] overflow-y-auto space-y-1.5">
           {loadingList && <div className="p-4 text-xs text-[var(--text-muted)]">加载列表中...</div>}
+          {!loadingList && listData && listData.items.length === 0 && (
+            <div className="p-6 text-center text-xs text-[var(--text-muted)]">当前筛选条件下暂无样本</div>
+          )}
           {listData?.items.map((item) => {
             const active = item.qid === selectedQid;
             return (
@@ -190,8 +226,10 @@ export function BadCasesPage({
                       key={s}
                       type="button"
                       onClick={() => setActiveStratTab(s)}
-                      className={`p-2 rounded-lg border text-left transition-colors ${
-                        active ? "border-blue-600 bg-blue-600/8" : "border-[var(--border-color)]"
+                      className={`p-2 rounded-lg border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/35 ${
+                        active
+                          ? "border-blue-600 bg-blue-600/8"
+                          : "border-[var(--border-color)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-subtle)]/50"
                       }`}
                     >
                       <div className="flex items-center gap-1.5 font-semibold">

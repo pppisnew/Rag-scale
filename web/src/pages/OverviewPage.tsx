@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import type { EChartsCoreOption } from "echarts";
 import { EChart } from "../components/EChart";
 import { STRATEGY_COLORS, VerdictBadge } from "../components/Badges";
+import { SegmentedControl } from "../components/ui/SegmentedControl";
+import { Select } from "../components/ui/Select";
 import type { E2Row, MetricRow, RunSummary, SliceRow, StatRow } from "../lib/types";
 
 interface OverviewPageProps {
@@ -129,12 +131,18 @@ export function OverviewPage({
           name: key === "E2" ? "E2 重排池" : key,
           type: "scatter",
           data: pts,
-          itemStyle: { color: STRATEGY_COLORS[key], opacity: 0.85, borderColor: "#0f172a", borderWidth: 1 },
+          itemStyle: {
+            color: STRATEGY_COLORS[key],
+            opacity: 0.85,
+            borderColor: dark ? "#0f172a" : "#ffffff",
+            borderWidth: 1.5,
+          },
           symbolSize: (val: [number, number, number]) => 12 + 24 * Math.sqrt((val[2] || 0) / maxCost),
           label: { show: true, position: "top", formatter: (p: { data?: { name: string } }) => p.data?.name || "", fontSize: 10 },
+          labelLayout: { hideOverlap: true },
         })),
     };
-  }, [validK10, metricsE2]);
+  }, [validK10, metricsE2, dark]);
 
   const m = summary.manifest;
 
@@ -167,7 +175,14 @@ export function OverviewPage({
         <div className="panel p-4">
           <div className="text-xs text-[var(--text-muted)]">端到端 P95 延迟 / 成本</div>
           <div className="mt-1 text-2xl font-bold tabular-nums">
-            {bestRow ? `${bestRow.e2e_p95_ms} ms` : "N/A"}
+            {bestRow ? (
+              <>
+                {bestRow.e2e_p95_ms}
+                <span className="text-sm font-medium text-[var(--text-muted)] ml-1">ms</span>
+              </>
+            ) : (
+              "N/A"
+            )}
           </div>
           <div className="mt-1 text-xs text-[var(--text-muted)] tabular-nums">
             {bestRow ? `理论千次成本 ¥${bestRow.theory_cost_per_1k}` : "-"}
@@ -176,31 +191,45 @@ export function OverviewPage({
 
         <div className="panel p-4">
           <div className="text-xs text-[var(--text-muted)]">输入指纹 & 模型</div>
-          <div className="mt-1 text-sm font-semibold truncate">{m.models?.embed || "-"}</div>
-          <div className="mt-1 text-xs text-[var(--text-muted)] tabular-nums truncate">
-            语料 `{m.corpus_sha256_8 || "-"}` · 配置 `{m.config_sha256_8 || "-"}`
+          <div className="mt-1 text-sm font-semibold truncate" title={m.models?.embed || "-"}>
+            {m.models?.embed || "-"}
+          </div>
+          <div
+            className="mt-1 text-xs text-[var(--text-muted)] tabular-nums truncate"
+            title={`语料 ${m.corpus_sha256_8 || "-"} · 配置 ${m.config_sha256_8 || "-"}`}
+          >
+            语料 <code className="inline-code">{m.corpus_sha256_8 || "-"}</code> · 配置{" "}
+            <code className="inline-code">{m.config_sha256_8 || "-"}</code>
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
         <div className="panel p-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[var(--text-muted)]">H1 · 分块 × 策略交互</span>
-            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${hypothesis.h1Falsified ? "bg-amber-500/15 text-amber-700 dark:text-amber-300" : "bg-emerald-500/15 text-emerald-700"}`}>
+            <span
+              className={`text-xs px-2 py-0.5 rounded-full border font-medium whitespace-nowrap shrink-0 ${
+                hypothesis.h1Falsified
+                  ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30"
+                  : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+              }`}
+            >
               {hypothesis.h1Falsified ? "诚实证伪" : "待定"}
             </span>
           </div>
           <p className="mt-2 text-xs text-[var(--text-muted)] leading-relaxed">
-            手工集三档 `S2 vs S1` 均落入 `equivalent` 且方向不一致；但在 E5 合成集上 `S2 vs S1` 差值{" "}
+            手工集三档 <code className="inline-code">S2 vs S1</code> 均落入{" "}
+            <code className="inline-code">equivalent</code> 且方向不一致；但在 E5 合成集上{" "}
+            <code className="inline-code">S2 vs S1</code> 差值{" "}
             <strong className="text-[var(--text-primary)]">{hypothesis.e5S2S1?.mean_diff || "-"}</strong>（{hypothesis.e5S2S1?.verdict || "-"}）。
           </p>
         </div>
 
         <div className="panel p-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[var(--text-muted)]">H2 · 重排收益递减拐点</span>
-            <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+            <span className="text-xs px-2 py-0.5 rounded-full border border-emerald-500/30 font-medium whitespace-nowrap shrink-0 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
               {hypothesis.peakE2 ? "成立" : "N/A"}
             </span>
           </div>
@@ -211,9 +240,9 @@ export function OverviewPage({
         </div>
 
         <div className="panel p-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[var(--text-muted)]">H3 · 提问风格排序翻转</span>
-            <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+            <span className="text-xs px-2 py-0.5 rounded-full border border-emerald-500/30 font-medium whitespace-nowrap shrink-0 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
               {hypothesis.h3Hold ? "成立" : "待定"}
             </span>
           </div>
@@ -248,30 +277,36 @@ export function OverviewPage({
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <h2 className="text-sm font-semibold">E1 实验主表</h2>
           <div className="flex items-center gap-2 text-xs">
-            <select
+            <Select
               value={budgetFilter}
-              onChange={(e) => setBudgetFilter(e.target.value)}
-              className="rounded-lg border border-[var(--border-color)] bg-[var(--surface-bg)] px-2.5 py-1"
-            >
-              <option value="all">全部分块 (256/512/1024)</option>
-              <option value="256">256 tokens</option>
-              <option value="512">512 tokens</option>
-              <option value="1024">1024 tokens</option>
-            </select>
-            <select
+              onChange={setBudgetFilter}
+              size="sm"
+              align="right"
+              className="w-[175px]"
+              ariaLabel="按分块大小筛选"
+              options={[
+                { value: "all", label: "全部分块 (256/512/1024)" },
+                { value: "256", label: "256 tokens" },
+                { value: "512", label: "512 tokens" },
+                { value: "1024", label: "1024 tokens" },
+              ]}
+            />
+            <SegmentedControl
               value={kFilter}
-              onChange={(e) => setKFilter(e.target.value)}
-              className="rounded-lg border border-[var(--border-color)] bg-[var(--surface-bg)] px-2.5 py-1"
-            >
-              <option value="10">k = 10</option>
-              <option value="5">k = 5</option>
-            </select>
+              onChange={setKFilter}
+              size="sm"
+              ariaLabel="选择指标截断 k"
+              options={[
+                { value: "10", label: "k = 10" },
+                { value: "5", label: "k = 5" },
+              ]}
+            />
           </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead>
-              <tr className="border-b border-[var(--border-color)] text-[var(--text-muted)]">
+              <tr className="border-b border-[var(--border-color)] text-[var(--text-muted)] whitespace-nowrap">
                 <th className="py-2 pr-3">实验ID</th>
                 <th className="py-2 px-2">策略</th>
                 <th className="py-2 px-2">分块</th>
@@ -291,21 +326,21 @@ export function OverviewPage({
                   onClick={() => onDrillToBadCases(Number(r.chunk_budget), r.strategy)}
                   className="hover:bg-[var(--surface-subtle)] cursor-pointer transition-colors"
                 >
-                  <td className="py-2 pr-3 font-medium">{r.experiment_id}</td>
-                  <td className="py-2 px-2">
+                  <td className="py-2.5 pr-3 font-medium">{r.experiment_id}</td>
+                  <td className="py-2.5 px-2">
                     <span className="inline-flex items-center gap-1.5 font-semibold">
                       <span className="w-2 h-2 rounded-full" style={{ backgroundColor: STRATEGY_COLORS[r.strategy] }} />
                       {r.strategy}
                     </span>
                   </td>
-                  <td className="py-2 px-2">{r.chunk_budget}</td>
-                  <td className="py-2 px-2 text-right">{r.n}</td>
-                  <td className="py-2 px-2 text-right">{r.recall}</td>
-                  <td className="py-2 px-2 text-right">{r.mrr}</td>
-                  <td className="py-2 px-2 text-right font-semibold">{r.ndcg}</td>
-                  <td className="py-2 px-2 text-right">{r.index_p50_ms}</td>
-                  <td className="py-2 px-2 text-right">{r.e2e_p95_ms}</td>
-                  <td className="py-2 pl-2 text-right">{r.theory_cost_per_1k}</td>
+                  <td className="py-2.5 px-2">{r.chunk_budget}</td>
+                  <td className="py-2.5 px-2 text-right">{r.n}</td>
+                  <td className="py-2.5 px-2 text-right">{r.recall}</td>
+                  <td className="py-2.5 px-2 text-right">{r.mrr}</td>
+                  <td className="py-2.5 px-2 text-right font-semibold">{r.ndcg}</td>
+                  <td className="py-2.5 px-2 text-right">{r.index_p50_ms}</td>
+                  <td className="py-2.5 px-2 text-right">{r.e2e_p95_ms}</td>
+                  <td className="py-2.5 pl-2 text-right">{r.theory_cost_per_1k}</td>
                 </tr>
               ))}
             </tbody>

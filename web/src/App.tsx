@@ -17,6 +17,7 @@ import { AnalysisPage } from "./pages/AnalysisPage";
 import { ComparePage } from "./pages/ComparePage";
 import { BadCasesPage } from "./pages/BadCasesPage";
 import { RunsPage } from "./pages/RunsPage";
+import { DocsPage } from "./pages/DocsPage";
 
 export function App() {
   const [route, setRoute] = useState(parseHashRoute);
@@ -166,10 +167,26 @@ export function App() {
           watchedRunId={watchedRunId || selectedRunId}
           onSelectRun={(rid) => {
             setSelectedRunId(rid);
-            navigateTab("overview");
+            window.location.hash = buildHash({ tab: "overview", runId: rid });
           }}
           onWatchRun={(rid) => setWatchedRunId(rid)}
           onRefreshRuns={refreshRuns}
+        />
+      )}
+
+      {route.tab === "docs" && (
+        <DocsPage
+          readonly={Boolean(health?.readonly)}
+          initialSection={route.docSection}
+          onSectionChange={(sec) => {
+            window.location.hash = buildHash({
+              tab: "docs",
+              runId: selectedRunId,
+              docSection: sec,
+            });
+          }}
+          onNavigate={navigateTab}
+          onOpenNewRun={() => setDrawerOpen(true)}
         />
       )}
 

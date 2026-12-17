@@ -1,0 +1,52 @@
+{
+  "items": [
+    {
+      "id": "qa_seed_01",
+      "question": "顶部提示「离线占位模式」是什么意思？如何切回实网模型？",
+      "answer": "当未配置真实模型密钥（或配置显式关闭实网调用）时，系统会使用确定性离线占位向量跑通全链路以保证流程可用；此时 **S1/S2 数值仅用于链路验证**，`S3` 重排会标记为 `N/A`。\n\n如需接入真实 Embedding / Rerank / DeepSeek 模型，请复制环境变量模板并填入密钥，然后执行环境体检：\n\n```bash\ncp .env.example .env\n# 在 .env 中填入 SILICONFLOW_API_KEY 与 DEEPSEEK_API_KEY\n.venv/bin/rb doctor --json\n```",
+      "category": "环境与启动",
+      "created_at": "2026-12-17T07:30:00Z",
+      "updated_at": "2026-12-17T07:30:00Z"
+    },
+    {
+      "id": "qa_seed_02",
+      "question": "为什么主表或气泡图中 S3 显示为 N/A？",
+      "answer": "通常有以下两种原因：\n\n1. 当前快照在**离线占位模式**下运行，缺少真实 `SILICONFLOW_API_KEY`，系统跳过重排阶段并将 `S3` 记为 `N/A`。\n2. 实网调用过程中触发了重排接口降级（`s3_degraded=true`），可前往 **实验与日志 Runs** 查看对应 `Run ID` 的执行日志与报错详情。\n\n解决方法：先执行 `.venv/bin/rb doctor --json` 确认密钥与连通性正常后，点击右上角 **新建实验** 重新发起一次运行。",
+      "category": "实验与运行",
+      "created_at": "2026-12-17T07:30:00Z",
+      "updated_at": "2026-12-17T07:30:00Z"
+    },
+    {
+      "id": "qa_seed_03",
+      "question": "旧快照（如 v1.0）没有逐条命中明细，Bad Case 是如何下钻的？",
+      "answer": "新版本运行会在快照目录生成 `per_query_hits.jsonl`；对于历史未保存逐条命中明细的快照（如冻结的 `v1.0` 基线），后端会自动调用本地 SQLite 向量/重排缓存执行**零费回放**（页面会标注「SQLite 缓存零费回放」），无需重新消耗 API 费用即可查看 Top-K 召回片段与 Gold 对照。",
+      "category": "指标与结论",
+      "created_at": "2026-12-17T07:30:00Z",
+      "updated_at": "2026-12-17T07:30:00Z"
+    },
+    {
+      "id": "qa_seed_04",
+      "question": "发起「新建实验」会覆盖当前冻结的基线报告吗？",
+      "answer": "不会。通过页面右上角 **新建实验** 启动的异步任务默认采用 `--no-publish` 隔离模式，所有产出仅写入独立的 `out/runs/<run_id>/` 目录，绝不会覆盖顶层 `out/` 或 `docs/report.md`。\n\n只有在实验完成后进入 **实验与日志 Runs** 页面，确认指标无误并手动点击 **设为基线**，才会将结果发布为新的当前基线。",
+      "category": "实验与运行",
+      "created_at": "2026-12-17T07:30:00Z",
+      "updated_at": "2026-12-17T07:30:00Z"
+    },
+    {
+      "id": "qa_seed_05",
+      "question": "为什么界面上看不到「新建实验」和 QA 编辑按钮？",
+      "answer": "这说明后端当前以 **A 档 · 只读模式**（`--readonly`）启动，所有写接口（发起实验、设为基线、新增/编辑/删除 QA）均已关闭。\n\n如需在本地交互操作与记录 QA，请使用不带 `--readonly` 的命令重启服务（建议仅绑定回环地址 `127.0.0.1`）：\n\n```bash\n.venv/bin/rb serve --host 127.0.0.1 --port 8765\n```",
+      "category": "环境与启动",
+      "created_at": "2026-12-17T07:30:00Z",
+      "updated_at": "2026-12-17T07:30:00Z"
+    },
+    {
+      "id": "qa_seed_06",
+      "question": "修改了 web/src/ 前端代码后，如何重新编译生效？",
+      "answer": "评测台运行时直接托管预编译产物 `adapters/web/dist/`，不依赖 Node 服务进程。修改 `web/src/` 后只需重新构建并刷新浏览器即可（若改动了后端路由，请同步重启 `rb serve`）：\n\n```bash\ncd web && npm run build\n```",
+      "category": "故障排查",
+      "created_at": "2026-12-17T07:30:00Z",
+      "updated_at": "2026-12-17T07:30:00Z"
+    }
+  ]
+}

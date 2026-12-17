@@ -22,6 +22,7 @@ from rb.services.analysis_service import (
     inspect_badcases,
     list_configs,
 )
+from rb.services.qa_service import create_qa, delete_qa, list_qa, update_qa
 from rb.services.query_service import (
     get_run_cost,
     get_run_figure_path,
@@ -54,6 +55,14 @@ class RunRequest(BaseModel):
     budgets: list[int] | None = None
     rerank_pool: int | None = None
     fresh_latency: bool = False
+
+
+class QaPayload(BaseModel):
+    """Request payload for creating or updating a QA documentation entry."""
+
+    question: str
+    answer: str
+    category: str = ""
 
 
 def _ok(data: dict[str, Any]) -> dict[str, Any]:
@@ -211,6 +220,31 @@ def _register_write_routes(app: FastAPI, base: Path) -> None:
         return _ok(publish_run(base, run_id))
 
 
+def _register_qa_routes(app: FastAPI, base: Path, readonly: bool) -> None:
+    @app.get("/api/v1/qa")
+    def get_qa_list() -> dict[str, Any]:
+        return _ok(list_qa(base))
+
+    if readonly:
+        return
+
+    @app.post("/api/v1/qa", status_code=201)
+    def post_qa(req: QaPayload) -> dict[str, Any]:
+        item = create_qa(base, question=req.question, answer=req.answer, category=req.category)
+        return _ok({"item": item})
+
+    @app.put("/api/v1/qa/{qa_id}")
+    def put_qa(qa_id: str, req: QaPayload) -> dict[str, Any]:
+        item = update_qa(
+            base, qa_id, question=req.question, answer=req.answer, category=req.category
+        )
+        return _ok({"item": item})
+
+    @app.delete("/api/v1/qa/{qa_id}")
+    def remove_qa(qa_id: str) -> dict[str, Any]:
+        return _ok(delete_qa(base, qa_id))
+
+
 def _register_web_routes(app: FastAPI) -> None:
     static_root = _DIST_DIR if (_DIST_DIR / "index.html").is_file() else _WEB_ROOT
     if not static_root.is_dir():
@@ -246,6 +280,7 @@ def create_app(root: Path = Path("."), *, readonly: bool = False) -> FastAPI:
     _register_sse_route(app, base)
     if not readonly:
         _register_write_routes(app, base)
+    _register_qa_routes(app, base, readonly)
     _register_web_routes(app)
     return app
 

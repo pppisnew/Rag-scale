@@ -3,6 +3,7 @@ import { Check, OctagonX, Terminal } from "lucide-react";
 import { apiPost } from "../lib/api";
 import type { RunEntry } from "../lib/types";
 import { StatusBadge } from "../components/Badges";
+import { Button } from "../components/ui/Button";
 
 interface RunsPageProps {
   runs: RunEntry[];
@@ -91,14 +92,10 @@ export function RunsPage({
               <span>阶段：{String(liveState?.stage || "-")}</span>
               <span>进度：{progressPct}%</span>
               {!readonly && (liveState?.status === "running" || liveState?.status === "pending") && (
-                <button
-                  type="button"
-                  onClick={() => handleCancel(watchedRunId)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-rose-600 text-white hover:bg-rose-700"
-                >
+                <Button variant="danger" size="xs" onClick={() => handleCancel(watchedRunId)}>
                   <OctagonX className="w-3.5 h-3.5" />
                   中止运行
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -124,11 +121,13 @@ export function RunsPage({
       )}
 
       <div className="panel p-4">
-        <h2 className="text-sm font-semibold mb-3">实验快照列表（`out/runs/`）</h2>
+        <h2 className="text-sm font-semibold mb-3">
+          实验快照列表（<code className="inline-code">out/runs/</code>）
+        </h2>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead>
-              <tr className="border-b border-[var(--border-color)] text-[var(--text-muted)]">
+              <tr className="border-b border-[var(--border-color)] text-[var(--text-muted)] whitespace-nowrap">
                 <th className="py-2 pr-3">Run ID</th>
                 <th className="py-2 px-2">状态</th>
                 <th className="py-2 px-2">exp</th>
@@ -140,54 +139,40 @@ export function RunsPage({
             </thead>
             <tbody className="divide-y divide-[var(--border-color)] tabular-nums">
               {runs.map((r) => (
-                <tr key={r.run_id} className="hover:bg-[var(--surface-subtle)]">
-                  <td className="py-2 pr-3 font-medium">
+                <tr key={r.run_id} className="hover:bg-[var(--surface-subtle)] transition-colors">
+                  <td className="py-2.5 pr-3 font-medium font-mono whitespace-nowrap">
                     {r.run_id}{" "}
                     {r.is_baseline && (
-                      <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
+                      <span className="ml-1 font-sans text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25">
                         基线
                       </span>
                     )}
                   </td>
-                  <td className="py-2 px-2"><StatusBadge status={r.status} /></td>
-                  <td className="py-2 px-2">{r.exp || "all"}</td>
-                  <td className="py-2 px-2">{r.offline_mode ? "离线占位" : "实网"}</td>
-                  <td className="py-2 px-2 font-mono">{r.config_sha256_8 || "-"}</td>
-                  <td className="py-2 px-2 text-[var(--text-muted)]">{r.created_at || "-"}</td>
-                  <td className="py-2 pl-2 text-right space-x-1.5">
-                    <button
-                      type="button"
-                      onClick={() => onSelectRun(r.run_id)}
-                      className="px-2 py-1 rounded border border-[var(--border-color)] hover:bg-[var(--surface-bg)]"
-                    >
-                      查看指标
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onWatchRun(r.run_id)}
-                      className="px-2 py-1 rounded border border-[var(--border-color)] hover:bg-[var(--surface-bg)]"
-                    >
-                      查看日志
-                    </button>
-                    {!readonly && r.status === "completed" && !r.is_baseline && (
-                      <button
-                        type="button"
-                        onClick={() => handlePublish(r.run_id)}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-600 text-white hover:bg-emerald-700"
-                      >
-                        <Check className="w-3 h-3" />
-                        设为基线
-                      </button>
-                    )}
-                    {!readonly && (r.status === "running" || r.status === "pending") && (
-                      <button
-                        type="button"
-                        onClick={() => handleCancel(r.run_id)}
-                        className="px-2 py-1 rounded bg-rose-600 text-white hover:bg-rose-700"
-                      >
-                        中止
-                      </button>
-                    )}
+                  <td className="py-2.5 px-2"><StatusBadge status={r.status} /></td>
+                  <td className="py-2.5 px-2">{r.exp || "all"}</td>
+                  <td className="py-2.5 px-2">{r.offline_mode ? "离线占位" : "实网"}</td>
+                  <td className="py-2.5 px-2 font-mono">{r.config_sha256_8 || "-"}</td>
+                  <td className="py-2.5 px-2 text-[var(--text-muted)] whitespace-nowrap">{r.created_at || "-"}</td>
+                  <td className="py-2.5 pl-2 text-right whitespace-nowrap">
+                    <div className="inline-flex items-center justify-end gap-1.5">
+                      <Button variant="secondary" size="xs" onClick={() => onSelectRun(r.run_id)}>
+                        查看指标
+                      </Button>
+                      <Button variant="secondary" size="xs" onClick={() => onWatchRun(r.run_id)}>
+                        查看日志
+                      </Button>
+                      {!readonly && r.status === "completed" && !r.is_baseline && (
+                        <Button variant="soft-success" size="xs" onClick={() => handlePublish(r.run_id)}>
+                          <Check className="w-3 h-3" />
+                          设为基线
+                        </Button>
+                      )}
+                      {!readonly && (r.status === "running" || r.status === "pending") && (
+                        <Button variant="soft-danger" size="xs" onClick={() => handleCancel(r.run_id)}>
+                          中止
+                        </Button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
