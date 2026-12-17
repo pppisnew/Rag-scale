@@ -12,6 +12,9 @@ out/runs/
 *.sqlite-shm
 *.egg-info/
 dist/
+!adapters/web/dist/
+web/node_modules/
+web/.vite/
 build/
 
 # mini-trellis

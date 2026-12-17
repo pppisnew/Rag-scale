@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from rb.errors import StateConflictError
-from rb.services.run_state_service import get_run_status, validate_run_id
+from rb.services.run_state_service import get_baseline_run_id, get_run_status, validate_run_id
 
 _REQUIRED_ARTIFACTS = (
     "manifest.json",
@@ -43,16 +43,18 @@ def _read_json_if_exists(path: Path) -> dict[str, Any] | None:
 
 
 def list_runs(root: Path) -> list[dict[str, Any]]:
-    """List recorded runs ordered newest-first, syncing any live state.json."""
+    """List recorded runs ordered newest-first, syncing live state and baseline flag."""
     base = root.resolve()
     index_path = base / "out/runs/index.json"
     if not index_path.is_file():
         return []
     entries = json.loads(index_path.read_text(encoding="utf-8"))
+    baseline_id = get_baseline_run_id(base)
     out: list[dict[str, Any]] = []
     for entry in entries:
         rid = str(entry.get("run_id", ""))
         item = dict(entry)
+        item["is_baseline"] = bool(baseline_id and rid == baseline_id)
         snap = base / "out/runs" / rid
         if rid and (snap / "state.json").is_file():
             st = get_run_status(base, rid)
@@ -60,6 +62,7 @@ def list_runs(root: Path) -> list[dict[str, Any]]:
             item["stage"] = st.get("stage")
             item["progress"] = st.get("progress")
             item["heartbeat_at"] = st.get("heartbeat_at")
+            item["exp"] = st.get("exp", item.get("exp", "all"))
         out.append(item)
     return out
 

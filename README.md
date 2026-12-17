@@ -3,7 +3,7 @@
 > **在公开技术文档语料上，用一组控制变量实验，量化四种检索策略（S0 BM25 / S1 稠密 / S2 RRF 融合 / S3 重排）在三种分块粒度（256 / 512 / 1024）下的准确率、双口径延迟与理论/实付成本，产出一份可执行的选型决策表。**
 
 - 核心检索、RRF、指标（去重首次命中增益）与配对 bootstrap 全部基于 **Python 3.12 标准库 + NumPy** 手写，无外部向量库或检索框架依赖。
-- 当前状态：**M1–M6 全部里程碑完成（`v1.0` 终稿）**，实验数据已于 M5 冻结（`Run ID: 20261213T081458_77de01`），人机双通道（只读 Web 看板 + 无头 CLI `--json` + stdio MCP Server）与 14 条 DoD 验收全部就绪。
+- 当前状态：**MVP（M1–M6，`v1.0`）与 Phase 2 工程评测台已全部完成**，主基线实验数据已于 M5 冻结（`Run ID: 20261213T081458_77de01`），交付人机双通道：**React + ECharts 工程评测台（B 档交互 + SSE 实时日志 + 跨 Run Diff + Bad Case 缓存回放下钻，预编译 `dist/` 零 Node 运行）**、无头 CLI `--json` 与 **12 工具 stdio MCP Server**。
 
 ---
 
@@ -66,23 +66,35 @@ cp .env.example .env
 
 ## 人机双通道使用指南
 
-### 人类通道：只读决策看板（零 Node 构建依赖）
+### 人类通道：Phase 2 工程评测台（预编译前端，零 Node 运行依赖）
 
 ```bash
 .venv/bin/rb serve --host 127.0.0.1 --port 8765
+# 如需严格只读演示模式（禁用写接口，POST 返回 405）：
+.venv/bin/rb serve --host 127.0.0.1 --port 8765 --readonly
 ```
 
-浏览器打开 `http://127.0.0.1:8765`，支持切换不可变历史快照、查看 E1/E2/E4/E5 指标与显著性、气泡图及逐条 query 命中状态（纯 `GET` 只读接口，默认仅绑定 `127.0.0.1`）。
+浏览器打开 `http://127.0.0.1:8765`，提供 5 大视图（支持浅/深色切换）：
+- **Overview**：KPI 卡片、H1–H3 假设判定、ECharts 交互式气泡图（点击气泡下钻）与 E1 主表。
+- **Analysis**：E1/E5 配对 Bootstrap 置信区间森林图、E2 重排池双轴拐点图、E4 切片柱状图。
+- **Compare (Diff)**：跨 Run 对比全局指标 Δ、胜/平/负分布条及逐条变化明细。
+- **Bad Cases**：自动根因归类（`召回遗漏` / `重排掉分` / `RRF 拖累` / `排序靠后`）与 S0–S3 Top-10 召回下钻（旧 `v1.0` 快照自动从本地 SQLite 缓存零费回放）。
+- **Runs & Logs**：快照管理、新建实验抽屉（含运行前缓存命中与费用预估）、SSE 实时进度/日志流与手动「设为基线」。
 
-### AI 通道：无头异步 CLI 与 stdio MCP Server
+> 开发者若修改了 `web/src/`，在 `web/` 下执行 `npm install && npm run build` 即可重新生成 `adapters/web/dist/`。
 
-- 面向外部 Agent 的完整接入契约与错误自愈树请见 [docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md) 与 [skills/retrieval-bench/SKILL.md](skills/retrieval-bench/SKILL.md)。
-- 异步启动与非阻塞状态轮询（防长任务超时）：
+### AI 通道：无头异步 CLI 与 12 工具 stdio MCP Server
+
+- 面向外部 Agent 的完整接入契约、工具说明与错误自愈树请见 [docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md) 与 [skills/retrieval-bench/SKILL.md](skills/retrieval-bench/SKILL.md)。
+- 预估、异步启动、状态轮询、对比与下钻：
   ```bash
-  .venv/bin/rb run --config configs/default.json --async --json
+  .venv/bin/rb estimate --config configs/default.json --json
+  .venv/bin/rb run --config configs/default.json --exp all --async --no-publish --json
   .venv/bin/rb status --run-id <run_id> --json
+  .venv/bin/rb diff --run-a <run_a> --run-b <run_b> --json
+  .venv/bin/rb inspect --run-id <run_id> --qid q01 --json
   ```
-- 启动 stdio MCP Server（暴露 `rb_doctor`、`rb_init`、`rb_run_step`、`rb_start_experiment`、`rb_get_status`、`rb_verify_ac`、`rb_get_summary` 7 个白名单工具）：
+- 启动 stdio MCP Server（暴露 12 个白名单工具，诊断/控制工具附带 `summary_markdown`、`next_actions` 与看板 Deep-Link `dashboard_url`）：
   ```bash
   .venv/bin/rb-mcp
   # 或 .venv/bin/python -m adapters.mcp.server

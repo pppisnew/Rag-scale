@@ -1,4 +1,4 @@
-"""stdio MCP Server exposing 7 whitelisted tools backed by rb.services."""
+"""stdio MCP Server exposing 12 whitelisted tools backed by rb.services."""
 
 from collections.abc import Callable
 from pathlib import Path
@@ -8,6 +8,12 @@ from mcp.server.mcpserver import MCPServer
 
 from adapters.cli.envelope import build_envelope, new_trace_id
 from rb.errors import RBError
+from rb.services.analysis_service import (
+    diff_runs,
+    estimate_run,
+    get_query_hits_detail,
+    inspect_badcases,
+)
 from rb.services.doctor_service import run_doctor
 from rb.services.init_service import run_init
 from rb.services.pipeline_service import (
@@ -20,8 +26,8 @@ from rb.services.pipeline_service import (
     run_verify_corpus,
     run_verify_synthetic,
 )
-from rb.services.query_service import get_run_summary, verify_run_ac
-from rb.services.run_state_service import get_run_status, start_async_run
+from rb.services.query_service import get_run_summary, list_runs, verify_run_ac
+from rb.services.run_state_service import cancel_run, get_run_status, start_async_run
 
 _ALLOWED_STEPS = {"fetch", "clean", "chunk", "verify", "report"}
 
@@ -69,6 +75,12 @@ def _execute_step(step: str, base: Path, cfg_path: Path) -> tuple[dict[str, Any]
     }, [], "ERR_CONFIG_INVALID"
 
 
+def _parse_budgets(budgets_csv: str) -> list[int] | None:
+    if not budgets_csv.strip():
+        return None
+    return [int(x.strip()) for x in budgets_csv.split(",") if x.strip()]
+
+
 def _register_core_tools(mcp: MCPServer, default_root: Path) -> None:
     @mcp.tool()
     def rb_doctor(
@@ -107,19 +119,29 @@ def _register_run_tools(mcp: MCPServer, default_root: Path) -> None:
         root: str = "",
         fresh_latency: bool = False,
         exp: str = "all",
+        budgets: str = "",
+        rerank_pool: int = 0,
+        publish_top: bool = False,
     ) -> dict[str, Any]:
-        """Start benchmark execution asynchronously (all|e1|e2|e4|e5) and return run_id."""
+        """Start benchmark execution asynchronously and return run_id + dashboard_url."""
         base = _resolve_root(default_root, root)
         cfg, pricing = _resolve_under(base, config_path), _resolve_under(base, pricing_path)
-        return _safe_call(
-            lambda: (
-                start_async_run(
-                    cfg, pricing, root=base, fresh_latency=fresh_latency, exp=exp
-                ),
-                [],
-                "OK",
+        ov = {"budgets": _parse_budgets(budgets), "rerank_pool": rerank_pool or None}
+
+        def _go() -> tuple[dict[str, Any], list[str], str]:
+            st = start_async_run(
+                cfg, pricing, root=base, fresh_latency=fresh_latency,
+                exp=exp, overrides=ov, publish_top=publish_top,
             )
-        )
+            rid = st["run_id"]
+            st["summary_markdown"] = (
+                f"已启动异步实验 `{rid}`（`exp={exp}`，publish_top=`{publish_top}`）。"
+            )
+            st["next_actions"] = [f"调用 rb_get_status(run_id='{rid}') 轮询进度"]
+            st["dashboard_url"] = f"http://127.0.0.1:8765/#/runs?run={rid}"
+            return st, [], "OK"
+
+        return _safe_call(_go)
 
     @mcp.tool()
     def rb_get_status(run_id: str, root: str = "") -> dict[str, Any]:
@@ -140,11 +162,96 @@ def _register_run_tools(mcp: MCPServer, default_root: Path) -> None:
         return _safe_call(lambda: (get_run_summary(base, run_id), [], "OK"))
 
 
+def _register_analysis_tools(mcp: MCPServer, default_root: Path) -> None:
+    @mcp.tool()
+    def rb_list_runs(root: str = "") -> dict[str, Any]:
+        """List all historical snapshots with baseline tag, status, and dashboard links."""
+        base = _resolve_root(default_root, root)
+
+        def _go() -> tuple[dict[str, Any], list[str], str]:
+            runs = list_runs(base)
+            md = f"共 `{len(runs)}` 次运行记录。"
+            if runs:
+                md += f" 最新：`{runs[0]['run_id']}`（status=`{runs[0]['status']}`）。"
+            return {
+                "runs": runs, "summary_markdown": md,
+                "next_actions": ["调用 rb_get_summary 或 rb_diff_runs 对比任意两次运行"],
+                "dashboard_url": "http://127.0.0.1:8765/#/runs",
+            }, [], "OK"
+
+        return _safe_call(_go)
+
+    @mcp.tool()
+    def rb_diff_runs(
+        run_a: str, run_b: str, budget: int = 512, k: int = 10, root: str = ""
+    ) -> dict[str, Any]:
+        """Compare two run snapshots across E1 metrics, manifest diff, and per-query deltas."""
+        base = _resolve_root(default_root, root)
+        return _safe_call(lambda: (diff_runs(base, run_a, run_b, budget=budget, k=k), [], "OK"))
+
+    @mcp.tool()
+    def rb_inspect_badcase(
+        run_id: str, qid: str = "", budget: int = 512, strategy: str = "S3",
+        root_cause: str = "", limit: int = 15, root: str = "",
+    ) -> dict[str, Any]:
+        """Inspect worst queries with root-cause tags, or drill down Top-10 hits for one qid."""
+        base = _resolve_root(default_root, root)
+        if qid:
+            return _safe_call(
+                lambda: (get_query_hits_detail(base, run_id, qid, budget=budget), [], "OK")
+            )
+        return _safe_call(
+            lambda: (
+                inspect_badcases(
+                    base, run_id, budget=budget, strategy=strategy,
+                    root_cause=root_cause or None, limit=limit,
+                ),
+                [],
+                "OK",
+            )
+        )
+
+
+def _register_control_tools(mcp: MCPServer, default_root: Path) -> None:
+    @mcp.tool()
+    def rb_estimate_run(
+        config_path: str = "configs/default.json", exp: str = "all",
+        budgets: str = "", rerank_pool: int = 0, fresh_latency: bool = False, root: str = "",
+    ) -> dict[str, Any]:
+        """Estimate cache hits, remaining API calls, and theoretical CNY cost before starting."""
+        base = _resolve_root(default_root, root)
+        cfg = _resolve_under(base, config_path)
+        ov = {"budgets": _parse_budgets(budgets), "rerank_pool": rerank_pool or None}
+        return _safe_call(
+            lambda: (
+                estimate_run(base, cfg, exp=exp, overrides=ov, fresh_latency=fresh_latency),
+                [],
+                "OK",
+            )
+        )
+
+    @mcp.tool()
+    def rb_cancel_run(run_id: str, root: str = "") -> dict[str, Any]:
+        """Cancel a currently running async experiment worker."""
+        base = _resolve_root(default_root, root)
+
+        def _go() -> tuple[dict[str, Any], list[str], str]:
+            st = cancel_run(base, run_id)
+            st["summary_markdown"] = f"已中止运行 `{run_id}`（status=`cancelled`）。"
+            st["next_actions"] = ["确认需要重跑时可调用 rb_start_experiment 命中缓存续跑"]
+            st["dashboard_url"] = f"http://127.0.0.1:8765/#/runs?run={run_id}"
+            return st, [], "OK"
+
+        return _safe_call(_go)
+
+
 def create_mcp_server(default_root: Path = Path(".")) -> MCPServer:
-    """Build the stdio MCP server with 7 whitelisted retrieval-bench tools."""
+    """Build the stdio MCP server with 12 whitelisted retrieval-bench tools."""
     mcp = MCPServer("retrieval-bench")
     _register_core_tools(mcp, default_root)
     _register_run_tools(mcp, default_root)
+    _register_analysis_tools(mcp, default_root)
+    _register_control_tools(mcp, default_root)
     return mcp
 
 

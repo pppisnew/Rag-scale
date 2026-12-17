@@ -28,6 +28,8 @@ from rb.services.run_state_service import (
     append_trace,
     make_run_id,
     read_state,
+    touch_heartbeat,
+    upsert_run_index,
     validate_run_id,
     write_state,
 )
@@ -260,6 +262,45 @@ def _collect_overview(base: Path, cfg: Any) -> dict[str, Any]:
     }
 
 
+def _finalize_run_record(
+    base: Path, rid: str, snap_dir: Path, report_path: Path,
+    artifacts: dict[str, Any], exp: str | None, publish_top: bool,
+) -> dict[str, Any]:
+    if publish_top:
+        pub = publish_snapshot(
+            rid, snap_dir, base / "out", base / report_path, artifacts["manifest"]
+        )
+    else:
+        upsert_run_index(
+            base / "out",
+            {
+                "run_id": rid, "status": "completed", "exp": exp or "all",
+                "offline_mode": bool(artifacts["manifest"].get("offline_mode", False)),
+                "config_sha256_8": artifacts["manifest"].get("config_sha256_8"),
+                "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
+            },
+        )
+        pub = {
+            "run_id": rid,
+            "snapshot_dir": str(snap_dir),
+            "report_path": str(snap_dir / "report.md"),
+        }
+    done_ts = datetime.now(UTC).isoformat(timespec="seconds")
+    state = read_state(snap_dir) or {"run_id": rid}
+    state.update(
+        {
+            "status": "completed", "stage": "completed", "progress": 1.0,
+            "heartbeat_at": done_ts, "finished_at": done_ts,
+            "error_code": None, "error_message": None,
+        }
+    )
+    write_state(snap_dir, state)
+    append_trace(
+        snap_dir, "pipeline_completed", {"offline_mode": artifacts["manifest"]["offline_mode"]}
+    )
+    return pub
+
+
 def run_pipeline(
     config_path: Path,
     pricing_path: Path,
@@ -271,6 +312,7 @@ def run_pipeline(
     fresh_latency: bool = False,
     run_id: str | None = None,
     exp: str | None = None,
+    publish_top: bool = True,
 ) -> tuple[dict[str, Any], list[str], str]:
     """Run full or filtered experiment suite, render SVG and Markdown report, publish snapshot."""
     base = root.resolve()
@@ -280,36 +322,26 @@ def run_pipeline(
     snap_dir = base / "out/runs" / rid
     now = datetime.now(UTC).isoformat(timespec="seconds")
     state = read_state(snap_dir) or {"run_id": rid, "created_at": now}
-    state.update({"status": "running", "stage": "experiments", "progress": 0.2,
+    state.update({"status": "running", "stage": "experiments", "progress": 0.1,
                   "pid": os.getpid(), "heartbeat_at": now})
     write_state(snap_dir, state)
     append_trace(snap_dir, "pipeline_started", {"config": str(config_path), "exp": exp or "all"})
     artifacts = run_experiments(
         cfg, env, config_path, pricing_path, root_dir=base, out_dir=snap_dir,
-        degrade_rerank_on_error=degrade_rerank_on_error, fresh_latency=fresh_latency, exp=exp,
+        degrade_rerank_on_error=degrade_rerank_on_error, fresh_latency=fresh_latency,
+        exp=exp, progress_cb=lambda s, p, d: (touch_heartbeat(snap_dir, stage=s, progress=p),
+                                              append_trace(snap_dir, f"stage_{s}", d)),
     )
     render_bubble_svg(
-        artifacts["metrics_e1"],
-        snap_dir / "figures/quality_latency_cost.svg",
-        metrics_e2=artifacts.get("metrics_e2"),
-        default_rerank_pool=cfg.strategies.rerank_pool,
+        artifacts["metrics_e1"], snap_dir / "figures/quality_latency_cost.svg",
+        metrics_e2=artifacts.get("metrics_e2"), default_rerank_pool=cfg.strategies.rerank_pool,
     )
     overview = _collect_overview(base, cfg)
     render_report(
         artifacts, overview=overview, svg_rel_path="../out/figures/quality_latency_cost.svg",
         out_path=snap_dir / "report.md",
     )
-    pub = publish_snapshot(
-        rid, snap_dir, base / "out", base / report_path, artifacts["manifest"]
-    )
-    done_ts = datetime.now(UTC).isoformat(timespec="seconds")
-    state.update({"status": "completed", "stage": "completed", "progress": 1.0,
-                  "heartbeat_at": done_ts, "finished_at": done_ts,
-                  "error_code": None, "error_message": None})
-    write_state(snap_dir, state)
-    append_trace(
-        snap_dir, "pipeline_completed", {"offline_mode": artifacts["manifest"]["offline_mode"]}
-    )
+    pub = _finalize_run_record(base, rid, snap_dir, report_path, artifacts, exp, publish_top)
     warnings: list[str] = []
     code = "OK"
     if artifacts["manifest"]["offline_mode"]:

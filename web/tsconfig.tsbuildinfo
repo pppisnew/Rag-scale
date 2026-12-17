@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/components/badges.tsx","./src/components/echart.tsx","./src/components/layout.tsx","./src/components/newrundrawer.tsx","./src/lib/api.ts","./src/lib/types.ts","./src/pages/analysispage.tsx","./src/pages/badcasespage.tsx","./src/pages/comparepage.tsx","./src/pages/overviewpage.tsx","./src/pages/runspage.tsx"],"version":"5.9.3"}

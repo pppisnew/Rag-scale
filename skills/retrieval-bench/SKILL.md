@@ -10,8 +10,11 @@ description: Use when diagnosing, validating, running, or inspecting the retriev
 - Checking environment readiness, package versions, and redacted API key status (`rb doctor --json` / `rb_doctor`).
 - Initializing a clean workspace idempotently without overwriting existing user configs (`rb init --json` / `rb_init`).
 - Running dataset AC checks (`rb verify --corpus / --chunks / --strict-manual / --synthetic --json`).
-- Launching full experiments asynchronously (`rb run --async --json` / `rb_start_experiment`), polling progress (`rb status` / `rb_get_status`), and verifying DoD compliance (`rb_verify_ac` / `rb_get_summary`).
-- Starting the read-only local Human UI dashboard (`rb serve --host 127.0.0.1 --port 8765`).
+- Estimating cache hit rate and cost before running (`rb estimate --json` / `rb_estimate_run`).
+- Launching experiments asynchronously (`rb run --async --no-publish --json` / `rb_start_experiment`), polling progress (`rb status` / `rb_get_status`), or cancelling (`rb cancel` / `rb_cancel_run`).
+- Comparing runs and drilling into bad cases with automatic root-cause tags (`rb diff` / `rb_diff_runs`, `rb inspect` / `rb_inspect_badcase`).
+- Verifying DoD compliance (`rb_verify_ac` / `rb_get_summary`).
+- Starting the local Phase 2 Workbench UI (`rb serve --host 127.0.0.1 --port 8765`, or `--readonly`).
 
 ## Standard Workflow
 

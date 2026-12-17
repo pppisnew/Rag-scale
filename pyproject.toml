@@ -38,7 +38,7 @@ rb-mcp = "adapters.mcp.server:main"
 include = ["rb*", "adapters*"]
 
 [tool.setuptools.package-data]
-adapters = ["web/*"]
+adapters = ["web/*", "web/dist/**/*"]
 
 [tool.ruff]
 target-version = "py312"

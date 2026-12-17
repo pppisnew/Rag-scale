@@ -48,17 +48,22 @@ rb doctor --json
                                     └─ status == "completed"    -> rb_verify_ac / rb_get_summary 验收并汇报
 ```
 
-### 无头 CLI 与 stdio MCP 白名单对照表
+### 无头 CLI 与 stdio MCP 白名单对照表（12 工具）
 
-MCP Server 启动命令：`rb-mcp`（或 `.venv/bin/python -m adapters.mcp.server`），采用 `stdio` 传输，暴露以下 7 个白名单工具（均返回与 CLI `--json` 同构的信封）：
+MCP Server 启动命令：`rb-mcp`（或 `.venv/bin/python -m adapters.mcp.server`），采用 `stdio` 传输，暴露以下 12 个白名单工具（均返回与 CLI `--json` 同构的信封；诊断与控制工具额外附带 `summary_markdown`、`next_actions` 与 Web 看板 Deep-Link `dashboard_url`）：
 
 | 能力 | CLI (`--json`) | stdio MCP 工具 | 说明 |
 |:--|:--|:--|:--|
 | 环境体检 | `rb doctor --json [--probe]` | `rb_doctor(config_path, probe, root)` | 零副作用探测依赖与密钥 |
 | 幂等初始化 | `rb init --json` | `rb_init(root)` | 创建目录与模板，跳过已存在文件 |
 | 原子分步 | `rb fetch/clean/chunk/verify/report --json` | `rb_run_step(step, config_path, root)` | 仅限白名单 5 步 |
-| 异步启动实验 | `rb run [--exp all\|e1\|e2\|e4\|e5] --async --json` | `rb_start_experiment(config_path, pricing_path, root, fresh_latency, exp)` | 立即写 `state.json` 并返回 `run_id` |
+| 运行前预估 | `rb estimate [--config] [--exp]` | `rb_estimate_run(config_path, exp, budgets, rerank_pool, fresh_latency, root)` | 只读统计缓存命中率、重排调用与费用 |
+| 异步启动实验 | `rb run [--exp all\|e1\|e2\|e4\|e5] --async [--no-publish] --json` | `rb_start_experiment(config_path, pricing_path, root, fresh_latency, exp, budgets, rerank_pool, publish_top)` | 互斥保护，立即写 `state.json` 并返回 `run_id` |
 | 非阻塞状态轮询 | `rb status --run-id <id> --json` | `rb_get_status(run_id, root)` | 含 PID 存活与心跳超时 `failed_stale` 自检 |
+| 中止运行 | `rb cancel --run-id <id> --json` | `rb_cancel_run(run_id, root)` | 向后台 worker 发送 `SIGTERM` 并标记 `cancelled` |
+| 历史快照列表 | `rb list --json` | `rb_list_runs(root)` | 列出全部快照并标记当前基线 |
+| 跨运行对比 | `rb diff --run-a <a_id> --run-b <b_id> --json` | `rb_diff_runs(run_a, run_b, budget, k, root)` | 全局 ΔnDCG、胜/平/负统计与回退列表 |
+| Bad Case 下钻 | `rb inspect --run-id <id> [--qid q01] --json` | `rb_inspect_badcase(run_id, qid, budget, strategy, root_cause, limit, root)` | 含自动根因归类与 Top-10 召回/缓存回放 |
 | DoD / AC 验收 | `rb verify --json` + `scripts/selftest.py` | `rb_verify_ac(run_id, root)` | 校验产物、SHA-256 指纹、5 条局限与 DoD-6 |
 | 结果摘要 | 读取 `out/runs/<run_id>/` | `rb_get_summary(run_id, root)` | 返回 E1/E2/E5、配对显著性与 manifest |
 
@@ -85,7 +90,7 @@ MCP Server 启动命令：`rb-mcp`（或 `.venv/bin/python -m adapters.mcp.serve
 | `2` | `ERR_CONFIG_*` | 配置缺失字段、未知字段或类型错误 | 读取报错信息中的精确字段路径修复 JSON 后重试 |
 | `3` | `ERR_API_*` | 外部 API 超时、429 耗尽或连接重置 | 告知用户检查网络/密钥或移除密钥走离线验证，勿盲目高频死循环重试 |
 | `4` | `ERR_VALIDATION_*` | 语料/分块/gold/AC 校验失败 | 向用户报告 `details.issues`，**终止**后续实验 |
-| `5` | `ERR_STATE_*` | `run_id` 非法、不存在或 `failed_stale` | 调用 `rb status` 确认状态；`failed_stale` 可重新触发 `rb run --async` 命中缓存续跑 |
+| `5` | `ERR_STATE_*` | `run_id` 不存在、`ERR_STATE_BUSY`（已有运行中任务）或 `failed_stale` | 若 `BUSY` 可调用 `rb_list_runs`/`rb_cancel_run`；若 `failed_stale` 可重新触发命中缓存续跑 |
 
 ---
 

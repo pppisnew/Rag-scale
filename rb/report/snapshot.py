@@ -28,7 +28,7 @@ def publish_snapshot(
     for name in (
         "metrics_e1.csv", "stats_e1.csv", "metrics_e2.csv",
         "slices.csv", "cost.csv", "metrics_e5.csv", "stats_e5.csv",
-        "per_query.jsonl", "manifest.json",
+        "per_query.jsonl", "per_query_hits.jsonl", "config_resolved.json", "manifest.json",
     ):
         src = snapshot_dir / name
         if src.is_file():
@@ -41,6 +41,13 @@ def publish_snapshot(
     rep_src = snapshot_dir / "report.md"
     if rep_src.is_file():
         _atomic_copy(rep_src, report_path)
+
+    now_iso = datetime.now(UTC).isoformat(timespec="seconds")
+    atomic_write_text(
+        top_out_dir / "baseline.json",
+        json.dumps({"run_id": run_id, "published_at": now_iso}, ensure_ascii=False, indent=2)
+        + "\n",
+    )
 
     index_path = top_out_dir / "runs/index.json"
     entries: list[dict[str, Any]] = []

@@ -8,6 +8,12 @@ from typing import Any
 from adapters.cli.envelope import build_envelope, format_json, new_trace_id
 from adapters.http.app import serve_dashboard
 from rb.errors import RBError
+from rb.services.analysis_service import (
+    diff_runs,
+    estimate_run,
+    get_query_hits_detail,
+    inspect_badcases,
+)
 from rb.services.doctor_service import run_doctor
 from rb.services.init_service import run_init
 from rb.services.pipeline_service import (
@@ -21,7 +27,8 @@ from rb.services.pipeline_service import (
     run_verify_corpus,
     run_verify_synthetic,
 )
-from rb.services.run_state_service import get_run_status, start_async_run
+from rb.services.query_service import list_runs
+from rb.services.run_state_service import cancel_run, get_run_status, publish_run, start_async_run
 
 
 def _add_common_args(p: argparse.ArgumentParser) -> None:
@@ -99,7 +106,12 @@ def _build_parser() -> argparse.ArgumentParser:
                 "--async", dest="run_async", action="store_true",
                 help="Start run asynchronously in background and return run_id immediately",
             )
+            rp.add_argument(
+                "--no-publish", action="store_true",
+                help="Write snapshot only without overwriting top-level out/ and report",
+            )
     _add_status_and_serve_parsers(sub)
+    _add_phase2_parsers(sub)
     return parser
 
 
@@ -110,11 +122,48 @@ def _add_status_and_serve_parsers(sub: Any) -> None:
     st_p.add_argument("--root", type=Path, default=Path("."))
     st_p.add_argument("--json", action="store_true", help="Emit structured JSON envelope")
 
-    sv_p = sub.add_parser("serve", help="Serve read-only web dashboard over loopback HTTP")
+    sv_p = sub.add_parser("serve", help="Serve Phase 2 workbench dashboard over HTTP")
     sv_p.add_argument("--host", default="127.0.0.1")
     sv_p.add_argument("--port", type=int, default=8765)
     sv_p.add_argument("--root", type=Path, default=Path("."))
+    sv_p.add_argument("--readonly", action="store_true", help="Disable write endpoints (Tier A)")
     sv_p.add_argument("--json", action="store_true", help="Unused; kept for uniform flags")
+
+
+def _add_phase2_parsers(sub: Any) -> None:
+    ls_p = sub.add_parser("list", help="List historical run snapshots")
+    ls_p.add_argument("--root", type=Path, default=Path("."))
+    ls_p.add_argument("--json", action="store_true")
+
+    df_p = sub.add_parser("diff", help="Compare two run snapshots")
+    df_p.add_argument("--run-a", required=True)
+    df_p.add_argument("--run-b", required=True)
+    df_p.add_argument("--budget", type=int, default=512)
+    df_p.add_argument("--k", type=int, default=10)
+    df_p.add_argument("--root", type=Path, default=Path("."))
+    df_p.add_argument("--json", action="store_true")
+
+    in_p = sub.add_parser("inspect", help="Inspect bad cases or single-query Top-10 hits")
+    in_p.add_argument("--run-id", required=True)
+    in_p.add_argument("--qid", default="")
+    in_p.add_argument("--budget", type=int, default=512)
+    in_p.add_argument("--strategy", default="S3")
+    in_p.add_argument("--limit", type=int, default=15)
+    in_p.add_argument("--root", type=Path, default=Path("."))
+    in_p.add_argument("--json", action="store_true")
+
+    es_p = sub.add_parser("estimate", help="Estimate cache hits and cost before running")
+    _add_common_args(es_p)
+    es_p.add_argument("--exp", default="all")
+
+    for name, help_text in (
+        ("cancel", "Cancel an active async experiment worker"),
+        ("publish", "Publish a completed snapshot to top-level out/ and docs/report.md"),
+    ):
+        p = sub.add_parser(name, help=help_text)
+        p.add_argument("--run-id", required=True)
+        p.add_argument("--root", type=Path, default=Path("."))
+        p.add_argument("--json", action="store_true")
 
 
 def _emit(
@@ -152,6 +201,42 @@ def _dispatch_verify(args: argparse.Namespace) -> tuple[dict[str, Any], list[str
     return res, [], "OK", 0
 
 
+def _dispatch_phase2(args: argparse.Namespace) -> tuple[dict[str, Any], list[str], str, int]:
+    if args.command == "status":
+        state = get_run_status(args.root, str(args.run_id), stale_after_s=float(args.stale_seconds))
+        return state, [], "OK", 0
+    if args.command == "serve":
+        serve_dashboard(
+            args.root, host=str(args.host), port=int(args.port), readonly=bool(args.readonly)
+        )
+        return {"served": True}, [], "OK", 0
+    if args.command == "list":
+        return {"runs": list_runs(args.root)}, [], "OK", 0
+    if args.command == "diff":
+        res = diff_runs(
+            args.root, str(args.run_a), str(args.run_b), budget=int(args.budget), k=int(args.k)
+        )
+        return res, [], "OK", 0
+    if args.command == "inspect":
+        if args.qid:
+            res = get_query_hits_detail(
+                args.root, str(args.run_id), str(args.qid), budget=int(args.budget)
+            )
+        else:
+            res = inspect_badcases(
+                args.root, str(args.run_id), budget=int(args.budget),
+                strategy=str(args.strategy), limit=int(args.limit),
+            )
+        return res, [], "OK", 0
+    if args.command == "estimate":
+        return estimate_run(args.root, args.config, exp=str(args.exp)), [], "OK", 0
+    if args.command == "cancel":
+        return cancel_run(args.root, str(args.run_id)), [], "OK", 0
+    if args.command == "publish":
+        return publish_run(args.root, str(args.run_id)), [], "OK", 0
+    return {"message": f"Unknown command: {args.command}"}, [], "ERR_CONFIG_INVALID", 2
+
+
 def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], list[str], str, int]:
     if args.command == "doctor":
         data, warnings, code = run_doctor(args.config, dotenv_path=args.dotenv, probe=args.probe)
@@ -178,26 +263,21 @@ def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], list[str], str,
         return _dispatch_verify(args)
     if args.command in ("run", "report"):
         exp = str(getattr(args, "exp", "all"))
+        publish_top = not bool(getattr(args, "no_publish", False))
         if args.command == "run" and bool(getattr(args, "run_async", False)):
             state = start_async_run(
                 args.config, args.pricing, root=args.root, dotenv_path=args.dotenv,
-                report_path=args.report, fresh_latency=bool(args.fresh_latency), exp=exp,
+                report_path=args.report, fresh_latency=bool(args.fresh_latency),
+                exp=exp, publish_top=publish_top,
             )
             return state, [], "OK", 0
         data, warnings, code = run_pipeline(
             args.config, args.pricing, root=args.root, dotenv_path=args.dotenv,
-            report_path=args.report, fresh_latency=bool(args.fresh_latency), exp=exp,
+            report_path=args.report, fresh_latency=bool(args.fresh_latency),
+            exp=exp, publish_top=publish_top,
         )
         return data, warnings, code, 0
-    if args.command == "status":
-        state = get_run_status(
-            args.root, str(args.run_id), stale_after_s=float(args.stale_seconds)
-        )
-        return state, [], "OK", 0
-    if args.command == "serve":
-        serve_dashboard(args.root, host=str(args.host), port=int(args.port))
-        return {"served": True}, [], "OK", 0
-    return {"message": f"Unknown command: {args.command}"}, [], "ERR_CONFIG_INVALID", 2
+    return _dispatch_phase2(args)
 
 
 def main(argv: list[str] | None = None) -> int:

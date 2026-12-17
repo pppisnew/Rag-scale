@@ -110,7 +110,8 @@ def test_mcp_server_whitelisted_tools_and_envelopes(tmp_path: Path) -> None:
     mcp = create_mcp_server(default_root=tmp_path)
     tools = asyncio.run(mcp.list_tools())
     names = {t.name for t in tools}
-    assert names == {
+    assert len(names) == 12
+    assert {
         "rb_doctor",
         "rb_init",
         "rb_run_step",
@@ -118,7 +119,12 @@ def test_mcp_server_whitelisted_tools_and_envelopes(tmp_path: Path) -> None:
         "rb_get_status",
         "rb_verify_ac",
         "rb_get_summary",
-    }
+        "rb_list_runs",
+        "rb_diff_runs",
+        "rb_inspect_badcase",
+        "rb_estimate_run",
+        "rb_cancel_run",
+    }.issubset(names)
 
     doc_res = _parse_mcp_payload(
         asyncio.run(
@@ -170,12 +176,11 @@ def test_http_read_only_dashboard_and_api_contract(tmp_path: Path) -> None:
         == 0
     )
 
-    client = TestClient(create_app(tmp_path))
+    client = TestClient(create_app(tmp_path, readonly=True))
     html = client.get("/")
     assert html.status_code == 200
-    assert "retrieval-bench 只读决策看板" in html.text
-    assert client.get("/static/app.js").status_code == 200
-    assert client.get("/api/v1/health").json()["status"] == "ok"
+    assert "retrieval-bench" in html.text
+    assert client.get("/api/v1/health").json()["data"]["readonly"] is True
 
     runs_body = client.get("/api/v1/runs").json()
     run_id = runs_body["data"]["runs"][0]["run_id"]
@@ -219,8 +224,8 @@ def test_mcp_real_stdio_subprocess_handshake(tmp_path: Path) -> None:
                 return names, _parse_mcp_payload(call_res)
 
     tool_names, doc_env = asyncio.run(_run_handshake())
-    assert len(tool_names) == 7
-    assert "rb_start_experiment" in tool_names
+    assert len(tool_names) == 12
+    assert "rb_diff_runs" in tool_names
     assert doc_env["schema_version"] == "1.0"
     assert doc_env["status"] == "ok"
 

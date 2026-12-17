@@ -6,6 +6,7 @@ import json
 import os
 import platform
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -26,7 +27,7 @@ from rb.corpus.validate import load_queries_jsonl
 from rb.errors import ConfigError, ValidationError
 from rb.eval.cost import compute_cost_row, load_pricing
 from rb.eval.latency import measure_serial_ms, summarize_latencies
-from rb.eval.metrics import evaluate_query_rows
+from rb.eval.metrics import evaluate_query_rows, find_matched_golds
 from rb.eval.stats import paired_bootstrap
 from rb.index.bm25 import BM25Index, active_segmenter_name
 from rb.index.dense import DenseIndex
@@ -371,6 +372,32 @@ def _build_contexts(
     return contexts
 
 
+def _collect_query_hits(
+    strat: str, outputs: list[StrategyOutput], queries: list[dict[str, Any]],
+    text_map: dict[str, str], top_k: int, budget: int,
+) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for q, out in zip(queries, outputs, strict=True):
+        hits_payload = [
+            {
+                "chunk_id": h.chunk_id,
+                "rank": h.rank,
+                "score": round(float(h.score), 6),
+                "matched_golds": find_matched_golds(text_map.get(h.chunk_id, ""), q["gold"]),
+            }
+            for h in out.hits[:top_k]
+        ]
+        rows.append(
+            {
+                "qid": q["qid"],
+                "strategy": strat,
+                "chunk_budget": budget,
+                "hits": hits_payload,
+            }
+        )
+    return rows
+
+
 def _record_budget_strategy(
     strat: str, budget: int, available: bool, outputs: list[StrategyOutput],
     idx_ms: list[float] | None, e2e_ms: list[float] | None, q_toks: int, c_toks: int,
@@ -424,7 +451,8 @@ def _run_budget_eval(
         client, cache, cfg.models.rerank, cfg.strategies.rerank_pool, max(cfg.strategies.k),
         allow_placeholder, degrade_on_error, fresh_latency,
     )
-    m_rows, pq_rows, c_rows, per_strat = [], [], [], {}
+    m_rows, pq_rows, hit_rows, c_rows, per_strat = [], [], [], [], {}
+    top_hit_k = max(cfg.strategies.k)
     for strat in cfg.strategies.enabled:
         if strat in ("S0", "S1", "S2"):
             item = s0_s2[strat]
@@ -442,6 +470,10 @@ def _run_budget_eval(
         )
         m_rows.extend(mr)
         pq_rows.extend(scored)
+        if exp_prefix == "E1" and avail:
+            hit_rows.extend(
+                _collect_query_hits(strat, outs, queries, ctx.text_map, top_hit_k, ctx.budget)
+            )
         if cr is not None:
             c_rows.append(cr)
             per_strat[strat] = scored
@@ -451,6 +483,7 @@ def _run_budget_eval(
         "idx_ms": s0_s2["S2"]["idx_ms"],
         "e2e_ms": s0_s2["S2"]["e2e_ms"],
         "q_toks": s0_s2["S2"]["q_toks"],
+        "hit_rows": hit_rows,
     }
     return m_rows, s_rows, pq_rows, c_rows, s2_meta, (not s3_res["available"])
 
@@ -558,7 +591,8 @@ def _write_all_outputs(
     out_dir: Path, m_e1: list[dict[str, Any]], s_e1: list[dict[str, Any]],
     e2_rows: list[dict[str, Any]], slice_rows: list[dict[str, Any]],
     c_rows: list[dict[str, Any]], e5_metrics: list[dict[str, Any]],
-    e5_stats: list[dict[str, Any]], pq_e1: list[dict[str, Any]], manifest: dict[str, Any],
+    e5_stats: list[dict[str, Any]], pq_e1: list[dict[str, Any]],
+    hit_rows: list[dict[str, Any]], manifest: dict[str, Any],
 ) -> None:
     _write_csv(out_dir / "metrics_e1.csv", _METRIC_COLS, m_e1)
     _write_csv(out_dir / "stats_e1.csv", _STAT_COLS, s_e1)
@@ -588,6 +622,11 @@ def _write_all_outputs(
         out_dir / "per_query.jsonl",
         "\n".join(json.dumps(r, ensure_ascii=False) for r in pq_e1) + "\n",
     )
+    if hit_rows:
+        atomic_write_text(
+            out_dir / "per_query_hits.jsonl",
+            "\n".join(json.dumps(r, ensure_ascii=False) for r in hit_rows) + "\n",
+        )
     atomic_write_text(
         out_dir / "manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
     )
@@ -629,14 +668,26 @@ def _select_budgets_for_exp(cfg: AppConfig, exp_mode: str) -> tuple[int, ...]:
     )
 
 
+def _emit_progress(
+    cb: Callable[[str, float, dict[str, Any]], None] | None,
+    stage: str,
+    progress: float,
+    **details: Any,
+) -> None:
+    if cb is not None:
+        cb(stage, progress, details)
+
+
 def _run_manual_suite(
     cfg: AppConfig, root_dir: Path, contexts: dict[int, BudgetContext],
     client: SiliconFlowClient, cache: CacheStore | None, allow_placeholder: bool,
     p_embed: float, p_rerank: float, degrade_rerank_on_error: bool,
     fresh_latency: bool, exp_mode: str,
+    progress_cb: Callable[[str, float, dict[str, Any]], None] | None = None,
 ) -> tuple[
     list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]],
-    list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], bool,
+    list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]],
+    list[dict[str, Any]], bool,
 ]:
     manual_queries = load_queries_jsonl(root_dir / cfg.queries.manual)
     q_texts = [str(q["query"]) for q in manual_queries]
@@ -646,8 +697,9 @@ def _run_manual_suite(
     budgets = (
         cfg.experiments.e1.budgets if exp_mode in {"all", "e1"} else (cfg.experiments.e2.budget,)
     )
-    m_e1, s_e1, pq_e1, c_rows, s2_meta_map, s3_degraded = [], [], [], [], {}, False
-    for budget in budgets:
+    m_e1, s_e1, pq_e1, hit_rows, c_rows, s2_meta_map, s3_degraded = [], [], [], [], [], {}, False
+    for idx, budget in enumerate(budgets):
+        _emit_progress(progress_cb, f"e1_{budget}", 0.25 + 0.1 * idx, budget=budget)
         mr, sr, pqr, cr, s2_meta, deg = _run_budget_eval(
             cfg, contexts[budget], manual_queries, q_embed_ms, q_toks,
             client, cache, allow_placeholder, p_embed, p_rerank,
@@ -656,57 +708,63 @@ def _run_manual_suite(
         m_e1.extend(mr)
         s_e1.extend(sr)
         pq_e1.extend(pqr)
+        hit_rows.extend(s2_meta.get("hit_rows", []))
         c_rows.extend(cr)
         s2_meta_map[budget] = s2_meta
         s3_degraded = s3_degraded or deg
     e2_b = cfg.experiments.e2.budget
-    e2_rows = (
-        _run_e2_block(
+    e2_rows: list[dict[str, Any]] = []
+    if exp_mode in {"all", "e2"}:
+        _emit_progress(progress_cb, "e2", 0.60, budget=e2_b)
+        e2_rows = _run_e2_block(
             cfg, contexts[e2_b], manual_queries, s2_meta_map[e2_b], client, cache,
             p_embed, p_rerank, allow_placeholder, degrade_rerank_on_error, fresh_latency,
         )
-        if exp_mode in {"all", "e2"} else []
-    )
-    slice_rows = (
-        _aggregate_slices(pq_e1, e2_b, cfg.experiments.e4.slice_by)
-        if exp_mode in {"all", "e4"} else []
-    )
-    return m_e1, s_e1, e2_rows, slice_rows, c_rows, pq_e1, s3_degraded
+    slice_rows: list[dict[str, Any]] = []
+    if exp_mode in {"all", "e4"}:
+        _emit_progress(progress_cb, "e4", 0.72, budget=e2_b)
+        slice_rows = _aggregate_slices(pq_e1, e2_b, cfg.experiments.e4.slice_by)
+    return m_e1, s_e1, e2_rows, slice_rows, c_rows, pq_e1, hit_rows, s3_degraded
 
 
 def run_experiments(
     cfg: AppConfig, env: EnvSettings, config_path: Path, pricing_path: Path,
     *, root_dir: Path, out_dir: Path, degrade_rerank_on_error: bool = True,
     fresh_latency: bool = False, exp: str | None = None,
+    progress_cb: Callable[[str, float, dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
     """Run configured experiments (all, e1, e2, e4, or e5) and write CSV/JSONL/manifest."""
     exp_mode = _normalize_exp_filter(exp)
     out_dir.mkdir(parents=True, exist_ok=True)
+    _emit_progress(progress_cb, "prepare", 0.12, exp=exp_mode)
     p_embed, p_rerank, allow_placeholder, cache, client = _prepare_runtime(cfg, env, pricing_path)
+    _emit_progress(progress_cb, "build_contexts", 0.20)
     contexts = _build_contexts(
         cfg, root_dir, client, allow_placeholder, _select_budgets_for_exp(cfg, exp_mode)
     )
-    m_e1, s_e1, e2_rows, slice_rows, c_rows, pq_e1, s3_degraded = (
-        ([], [], [], [], [], [], False)
+    m_e1, s_e1, e2_rows, slice_rows, c_rows, pq_e1, hit_rows, s3_degraded = (
+        ([], [], [], [], [], [], [], False)
         if exp_mode == "e5"
         else _run_manual_suite(
             cfg, root_dir, contexts, client, cache, allow_placeholder,
-            p_embed, p_rerank, degrade_rerank_on_error, fresh_latency, exp_mode,
+            p_embed, p_rerank, degrade_rerank_on_error, fresh_latency, exp_mode, progress_cb,
         )
     )
-    e5_metrics, e5_stats = (
-        _run_e5_if_present(
+    e5_metrics, e5_stats = ([], [])
+    if exp_mode in {"all", "e5"}:
+        _emit_progress(progress_cb, "e5", 0.82)
+        e5_metrics, e5_stats = _run_e5_if_present(
             cfg, root_dir, contexts, client, cache, allow_placeholder,
             p_embed, p_rerank, degrade_rerank_on_error, fresh_latency,
         )
-        if exp_mode in {"all", "e5"} else ([], [])
-    )
+    _emit_progress(progress_cb, "write_outputs", 0.92)
     manifest = _build_manifest(
         cfg, config_path, root_dir, allow_placeholder, s3_degraded, fresh_latency
     )
     manifest["exp_filter"] = exp_mode
     _write_all_outputs(
-        out_dir, m_e1, s_e1, e2_rows, slice_rows, c_rows, e5_metrics, e5_stats, pq_e1, manifest
+        out_dir, m_e1, s_e1, e2_rows, slice_rows, c_rows,
+        e5_metrics, e5_stats, pq_e1, hit_rows, manifest,
     )
     return {
         "manifest": manifest, "metrics_e1": m_e1, "stats_e1": s_e1, "metrics_e2": e2_rows,

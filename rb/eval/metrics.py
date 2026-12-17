@@ -7,6 +7,18 @@ from rb.clients.cache import normalize_text
 from rb.retrieve.types import Hit
 
 
+def find_matched_golds(chunk_text: str, golds: list[str]) -> list[int]:
+    """Return 0-based indices of normalized golds appearing as substrings in chunk_text."""
+    c_norm = normalize_text(chunk_text)
+    if not c_norm:
+        return []
+    return [
+        idx
+        for idx, gold in enumerate(golds)
+        if (gn := normalize_text(gold)) and gn in c_norm
+    ]
+
+
 def score_query(
     hits: list[Hit],
     chunk_text_map: dict[str, str],
@@ -23,8 +35,7 @@ def score_query(
     first_rank: int | None = None
     dcg = 0.0
     for rank_idx, hit in enumerate(hits[:k], start=1):
-        c_norm = normalize_text(chunk_text_map.get(hit.chunk_id, ""))
-        matched = {idx for idx, gn in enumerate(g_norms) if gn in c_norm}
+        matched = set(find_matched_golds(chunk_text_map.get(hit.chunk_id, ""), g_norms))
         if matched and first_rank is None:
             first_rank = rank_idx
         new_hits = matched - seen_golds
